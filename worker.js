@@ -1,1537 +1,997 @@
-// ============================================================================
-// Multi-Channel Giveaway Bot Pro (Perks-Style 9-Step Wizard)
-// Cloudflare Workers + BOT_KV + Cron Auto-Winner Edition
-// Features:
-// - 4 Languages: English (en), বাংলা (bn), हिन्दी (hi), العربية (ar)
-// - 9-Step Guided Wizard:
-//   1/9 Chat (Native Pick Channel/Group or @username/ID)
-//   2/9 Prize (Text or Photo/Video caption)
-//   3/9 Winners (1 / 2 / 5 / custom)
-//   4/9 Duration (1d / 3d / 7d / custom e.g. 10m, 12h, 5d)
-//   5/9 Extra Required Chats (Required or Optional +1 bonus entry)
-//   6/9 Who Can Enter (Referrals, Telegram Premium, Name Contains)
-//   7/9 Entry Method (In Post / In Bot / In Bot + Math Captcha)
-//   8/9 Post Customization (Language, Button text, Hosted by, Notes, Notify)
-//   9/9 Review & Publish (Live preview + quick edit + Publish)
-// - Mandatory Master Force-Join Channel (Bot Owner's channel on ALL giveaways)
-// - Partner Admin Delegation (Manage Giveaways: End Now, Reroll, Delete)
-// - Owner Global Panel (/admin: Stats, Master Force-Join, Broadcast)
-// - Automatic Random Weighted Winner Selection via Cron (* * * * *)
-// - Official Colored Telegram Buttons (primary, success, danger)
-// ============================================================================
-
-const MEM = new Map();
-
-// ============================================================================
-// Localization Dictionary (4 Languages)
-// ============================================================================
-const LANG_NAMES = {
-  en: "🇬🇧 English",
-  bn: "🇧🇩 বাংলা",
-  hi: "🇮🇳 हिन्दी",
-  ar: "🇸🇦 العربية",
-};
-const LANG_ORDER = ["en", "bn", "hi", "ar"];
+// Multi-Channel Giveaway Bot Pro (Cloudflare Workers + KV + Cron)
+// Features: 4 Languages (en, bn, hi, ar), 9-Step Wizard, Colored Buttons,
+// Master Force-Join, Math Captcha, Referral Bonus, Partner Manage, Owner /admin, Auto-Winner Cron
 
 const I18N = {
   en: {
-    welcome: (n) => `👋 <b>Welcome, ${esc(n)}!</b>\nCreate powerful giveaways in seconds with auto-winner selection & Force-Join.`,
-    start_new: "🎁 Start New Giveaway",
-    manage: "🔥 Manage Giveaways",
-    admin_btn: "🛠 Owner Panel",
-    lang_btn: "🌐 Language",
-    back: "⬅️ Back",
-    cont: "✅ Continue",
-    cancel: "❌ Cancel",
-    save_close: "💾 Save & Close",
-    pick_group: "👥 Pick group",
-    pick_channel: "📢 Pick channel",
-    join_btn: "🎉 Join Giveaway",
-    ended_btn: "🏆 Giveaway Ended",
-    step1: "<b>1/9 | Chat</b>\nChoose where to post using the buttons below, or send a chat <code>@username</code> or ID (<code>-100...</code>).",
-    step2: "<b>2/9 | Prize</b>\nSend the prize description as text, or send a <b>Photo/Video</b> with caption.",
-    step3: (w) => `<b>3/9 | Winners</b>\n<b>${w}</b> selected. Tap below or type a number.`,
-    step4: (d) => `<b>4/9 | Duration</b>\n<b>${d}</b> selected. Tap below or type a duration (e.g. <code>10m</code>, <code>12h</code>, <code>7d</code>).`,
-    step5: "<b>5/9 | Other Required Chats</b>\nAdd extra channels/groups (send <code>@username</code> or ID). Owner's master channel is always enforced automatically.",
-    step6: "<b>6/9 | Who Can Enter</b>\nConfigure optional rules and bonus entries:",
-    step7: "<b>7/9 | Entry Method</b>\nChoose how users participate:\n<i>Bot entry works even on forwarded posts!</i>",
-    step8: "<b>8/9 | Giveaway Post</b>\nCustomize the look, language, and notifications:",
-    step9: "<b>9/9 | Review & Publish</b>\nCheck your giveaway below and tap <b>Publish</b> when ready:",
-    to_participate: "To Participate",
-    join_prefix: "Join",
-    tap_join: "Tap the button below to join",
-    participants: "Participants",
-    winners: "Winners",
-    ends_in: "Ends",
-    hosted_by: "Hosted by",
-    winners_title: "🏆 <b>GIVEAWAY ENDED — WINNERS!</b>",
-    prize_lbl: "Prize",
-    no_participants: "<i>No valid participants joined.</i>",
-    entry_ok: "✅ Entry recorded! Good luck!",
-    entry_dup: "ℹ️ You have already joined this giveaway!",
-    gw_ended: "⛔ This giveaway has already ended.",
-    must_join: "🔒 Please join the required channel(s) first:",
-    need_premium: "⭐ This giveaway is for Telegram Premium users only.",
-    need_name: (t) => `🏷 Your Telegram name must contain "${t}" to enter.`,
-    captcha_prompt: (q) => `🤖 <b>Quick Check:</b> What is <b>${q}</b>?\nTap the right answer to confirm your entry:`,
-    captcha_wrong: "❌ Wrong answer! Try again.",
-    invite_friends: "👥 Invite Friends (+1 Entry)",
-    ref_msg: (link) => `✅ <b>Entry recorded!</b>\n\n🔗 Share your referral link to earn extra chances:\n<code>${esc(link)}</code>`,
-    published: (ch) => `🚀 <b>Giveaway published to <code>${esc(ch)}</code>!</b>`,
-    saved_draft: "💾 Draft saved! You can resume later from Start New Giveaway.",
-    no_active: "📭 You haven't created any giveaways yet.",
-    manage_title: "🔥 <b>Your Giveaways</b>\nTap one to manage:",
-    end_now: "🏁 End Now",
-    reroll: "🔄 Reroll",
-    del_gw: "🗑 Delete",
-    active_lbl: "🟢 Active",
-    ended_lbl: "🏁 Ended",
+    langName: "English",
+    welcome: "🎉 <b>Welcome to Multi-Channel Giveaway Bot Pro!</b>\n\nCreate professional giveaways with Force-Join, Referrals, Math Captcha & Auto-Winners.",
+    btnCreate: "➕ Create Giveaway",
+    btnManage: "📋 Manage Giveaways",
+    btnLang: "🌐 Language",
+    btnAdmin: "👑 Owner Panel",
+    btnCancel: "❌ Cancel",
+    btnBack: "⬅️ Back",
+    btnSaveDraft: "💾 Save & Close",
+    btnPublish: "🚀 Publish Giveaway",
+    btnEnter: "🎉 Join Giveaway",
+    step1: "<b>Step 1/9: Select Target Chat</b>\nUse the button below to pick a Group/Channel, or send its <code>@username</code> or <code>-100...</code> ID.",
+    btnPickChannel: "📢 Pick Channel",
+    btnPickGroup: "👥 Pick Group",
+    step2: "<b>Step 2/9: Prize & Media</b>\nSend the prize description text, or send a Photo/Video with caption.",
+    step3: "<b>Step 3/9: Number of Winners</b>\nChoose a preset or type a custom number (e.g. 3).",
+    step4: "<b>Step 4/9: Duration</b>\nChoose a preset or type custom duration (e.g. <code>10m</code>, <code>12h</code>, <code>5d</code>).",
+    step5: "<b>Step 5/9: Extra Required Chats (Force-Join)</b>\nSend <code>@channel</code> or <code>-100...</code> ID to add. Format for optional bonus: <code>@channel bonus</code>.\nSend /skip or tap Next when done.",
+    btnNext: "➡️ Next Step",
+    step6: "<b>Step 6/9: Who Can Enter & Bonuses</b>\nToggle rules below, then tap Next.",
+    step7: "<b>Step 7/9: Entry Method</b>\nChoose how users enter the giveaway:",
+    step8: "<b>Step 8/9: Post Customization</b>\nCustomize language, button label, Hosted by, notes, or winner notification.",
+    step9: "<b>Step 9/9: Review & Publish</b>\nReview your giveaway below. Tap Edit to adjust or Publish to go live!",
+    mustJoinMaster: "⚠️ You must join our Master Channel first to participate:",
+    mustJoinExtra: "⚠️ Please join the required chat(s) first:",
+    btnCheckJoin: "✅ I Joined / Verify",
+    joinedSuccess: "✅ You have successfully entered the giveaway! Total tickets: ",
+    alreadyJoined: "ℹ️ You are already in this giveaway!",
+    captchaPrompt: "🧮 Solve this captcha to enter:\n<b>{q} = ?</b>\nReply with the number.",
+    captchaWrong: "❌ Wrong answer. Please try again!",
+    endedMsg: "🏁 <b>Giveaway Ended!</b>",
+    winnersTitle: "🏆 <b>Winner(s):</b>",
+    noParticipants: "No participants joined this giveaway.",
+    noGiveaways: "You have no active or past giveaways yet.",
+    adminPanel: "👑 <b>Owner Global Panel</b>\n\n👥 Total Users: {users}\n🎁 Total Giveaways: {total}\n🟢 Active Giveaways: {active}\n🔒 Master Force-Join: {master}",
+    savedDraft: "💾 Draft saved! You can resume anytime from Manage Giveaways.",
+    published: "✅ <b>Giveaway Published Successfully!</b>",
+    invalidInput: "⚠️ Invalid input. Please try again."
   },
   bn: {
-    welcome: (n) => `👋 <b>স্বাগতম, ${esc(n)}!</b>\nকয়েক সেকেন্ডেই অটো-উইনার ও Force-Join সহ প্রফেশনাল গিভঅ্যাওয়ে তৈরি করুন।`,
-    start_new: "🎁 নতুন গিভঅ্যাওয়ে",
-    manage: "🔥 গিভঅ্যাওয়ে ম্যানেজ",
-    admin_btn: "🛠 ওনার প্যানেল",
-    lang_btn: "🌐 ভাষা (Language)",
-    back: "⬅️ পেছনে",
-    cont: "✅ পরবর্তী ধাপ",
-    cancel: "❌ বাতিল",
-    save_close: "💾 সেভ করে বন্ধ",
-    pick_group: "👥 গ্রুপ সিলেক্ট",
-    pick_channel: "📢 চ্যানেল সিলেক্ট",
-    join_btn: "🎉 গিভঅ্যাওয়েতে জয়েন",
-    ended_btn: "🏆 গিভঅ্যাওয়ে শেষ",
-    step1: "<b>1/9 | চ্যানেল/গ্রুপ</b>\nনিচের বাটন থেকে চ্যানেল বা গ্রুপ সিলেক্ট করুন, অথবা <code>@username</code> / ID (<code>-100...</code>) পাঠান।",
-    step2: "<b>2/9 | পুরস্কার (Prize)</b>\nপুরস্কারের বিবরণ লিখে পাঠান, অথবা ক্যাপশনসহ একটি <b>ছবি/ভিডিও</b> দিন।",
-    step3: (w) => `<b>3/9 | উইনার সংখ্যা</b>\n<b>${w} জন</b> সিলেক্ট করা আছে। নিচে ট্যাপ করুন অথবা সংখ্যা লিখুন।`,
-    step4: (d) => `<b>4/9 | সময়সীমা</b>\n<b>${d}</b> সিলেক্ট করা আছে। নিচে ট্যাপ করুন অথবা লিখুন (যেমন: <code>10m</code>, <code>12h</code>, <code>7d</code>)।`,
-    step5: "<b>5/9 | অতিরিক্ত Force-Join চ্যানেল</b>\nচাইলে আরও চ্যানেল/গ্রুপের <code>@username</code> বা ID পাঠান। বট ওনারের মাস্টার চ্যানেল সবসময় অটো-যুক্ত থাকবে।",
-    step6: "<b>6/9 | কারা অংশ নিতে পারবে</b>\nঐচ্ছিক শর্ত ও বোনাস এন্ট্রি সেট করুন:",
-    step7: "<b>7/9 | এন্ট্রি পদ্ধতি</b>\nইউজাররা কীভাবে অংশ নেবে বেছে নিন:\n<i>বট এন্ট্রি ফরোয়ার্ড করা পোস্টেও কাজ করে!</i>",
-    step8: "<b>8/9 | পোস্ট ডিজাইন</b>\nপোস্টের ভাষা, বাটনের নাম ও নোটিফিকেশন সেট করুন:",
-    step9: "<b>9/9 | রিভিউ ও পাবলিশ</b>\nসবকিছু দেখে নিয়ে সবুজ <b>Publish</b> বাটনে ট্যাপ করুন:",
-    to_participate: "অংশগ্রহণ করতে",
-    join_prefix: "জয়েন করুন:",
-    tap_join: "নিচের বাটনে ট্যাপ করে জয়েন করুন",
-    participants: "অংশগ্রহণকারী",
-    winners: "উইনার",
-    ends_in: "শেষ হবে",
-    hosted_by: "আয়োজক",
-    winners_title: "🏆 <b>গিভঅ্যাওয়ে শেষ — বিজয়ীদের তালিকা!</b>",
-    prize_lbl: "পুরস্কার",
-    no_participants: "<i>কোনো অংশগ্রহণকারী পাওয়া যায়নি।</i>",
-    entry_ok: "✅ আপনার এন্ট্রি সফল হয়েছে! শুভকামনা!",
-    entry_dup: "ℹ️ আপনি আগেই এই গিভঅ্যাওয়েতে জয়েন করেছেন!",
-    gw_ended: "⛔ এই গিভঅ্যাওয়েটি আগেই শেষ হয়ে গেছে।",
-    must_join: "🔒 অংশ নিতে হলে আগে নিচের চ্যানেলগুলোতে জয়েন করুন:",
-    need_premium: "⭐ এই গিভঅ্যাওয়েটি শুধু Telegram Premium ইউজারদের জন্য।",
-    need_name: (t) => `🏷 অংশ নিতে আপনার নামে "${t}" লেখাটি থাকতে হবে।`,
-    captcha_prompt: (q) => `🤖 <b>ছোট যাচাইকরণ:</b> <b>${q}</b> কত?\nসঠিক উত্তরে ট্যাপ করে এন্ট্রি নিশ্চিত করুন:`,
-    captcha_wrong: "❌ ভুল উত্তর! আবার চেষ্টা করুন।",
-    invite_friends: "👥 বন্ধুদের ইনভাইট (+1 এন্ট্রি)",
-    ref_msg: (link) => `✅ <b>এন্ট্রি নিশ্চিত হয়েছে!</b>\n\n🔗 জেতার সুযোগ বাড়াতে এই লিংক বন্ধুদের শেয়ার করুন:\n<code>${esc(link)}</code>`,
-    published: (ch) => `🚀 <b>গিভঅ্যাওয়ে পাবলিশ হয়েছে: <code>${esc(ch)}</code>!</b>`,
-    saved_draft: "💾 ড্রাফট সেভ হয়েছে! পরে নতুন গিভঅ্যাওয়ে থেকে চালিয়ে নিতে পারবেন।",
-    no_active: "📭 আপনার এখনো কোনো গিভঅ্যাওয়ে নেই।",
-    manage_title: "🔥 <b>আপনার গিভঅ্যাওয়ে তালিকা</b>\nম্যানেজ করতে একটিতে ট্যাপ করুন:",
-    end_now: "🏁 এখনই শেষ করুন",
-    reroll: "🔄 নতুন উইনার (Reroll)",
-    del_gw: "🗑 ডিলিট",
-    active_lbl: "🟢 চালু",
-    ended_lbl: "🏁 শেষ",
+    langName: "বাংলা",
+    welcome: "🎉 <b>Multi-Channel Giveaway Bot Pro-তে স্বাগতম!</b>\n\nForce-Join, রেফারেল বোনাস, ম্যাথ ক্যাপচা ও অটো-উইনারসহ প্রফেশনাল গিভঅ্যাওয়ে তৈরি করুন।",
+    btnCreate: "➕ নতুন গিভঅ্যাওয়ে",
+    btnManage: "📋 গিভঅ্যাওয়ে ম্যানেজ",
+    btnLang: "🌐 ভাষা (Language)",
+    btnAdmin: "👑 ওনার প্যানেল",
+    btnCancel: "❌ বাতিল",
+    btnBack: "⬅️ পেছনে",
+    btnSaveDraft: "💾 ড্রাফট সেভ করুন",
+    btnPublish: "🚀 পাবলিশ করুন",
+    btnEnter: "🎉 অংশগ্রহণ করুন",
+    step1: "<b>ধাপ ১/৯: চ্যানেল বা গ্রুপ নির্বাচন</b>\nনিচের বাটনে ট্যাপ করে চ্যানেল/গ্রুপ সিলেক্ট করুন অথবা <code>@username</code> / <code>-100...</code> ID পাঠান।",
+    btnPickChannel: "📢 চ্যানেল বেছে নিন",
+    btnPickGroup: "👥 গ্রুপ বেছে নিন",
+    step2: "<b>ধাপ ২/৯: পুরস্কার ও মিডিয়া</b>\nপুরস্কারের বিবরণ লিখুন, অথবা ক্যাপশনসহ ছবি/ভিডিও পাঠান।",
+    step3: "<b>ধাপ ৩/৯: উইনার সংখ্যা</b>\nনিচের বাটন থেকে বাছাই করুন অথবা সংখ্যা লিখে পাঠান (যেমন: 3)।",
+    step4: "<b>ধাপ ৪/৯: সময়সীমা (Duration)</b>\nবাটন বাছাই করুন অথবা কাস্টম সময় লিখুন (যেমন: <code>10m</code>, <code>12h</code>, <code>5d</code>)।",
+    step5: "<b>ধাপ ৫/৯: অতিরিক্ত Force-Join চ্যানেল</b>\nচ্যানেলের <code>@username</code> বা <code>-100...</code> ID পাঠান। অপশনাল বোনাসের জন্য লিখুন: <code>@channel bonus</code>।",
+    btnNext: "➡️ পরবর্তী ধাপ",
+    step6: "<b>ধাপ ৬/৯: অংশগ্রহণের নিয়ম</b>\nনিচের অপশনগুলো অন/অফ করে Next চাপুন।",
+    step7: "<b>ধাপ ৭/৯: এন্ট্রি মেথড</b>\nইউজাররা কীভাবে অংশ নেবে তা নির্বাচন করুন:",
+    step8: "<b>ধাপ ৮/৯: পোস্ট কাস্টমাইজেশন</b>\nপোস্টের ভাষা, বাটনের নাম, Hosted by ও নোট সেট করুন।",
+    step9: "<b>ধাপ ৯/৯: রিভিউ ও পাবলিশ</b>\nসব ঠিক থাকলে সবুজ Publish বাটনে ট্যাপ করুন!",
+    mustJoinMaster: "⚠️ গিভঅ্যাওয়েতে অংশ নিতে আগে আমাদের মাস্টার চ্যানেলে জয়েন করুন:",
+    mustJoinExtra: "⚠️ অনুগ্রহ করে নিচের চ্যানেল/গ্রুপে জয়েন করুন:",
+    btnCheckJoin: "✅ জয়েন করেছি / যাচাই করুন",
+    joinedSuccess: "✅ আপনি সফলভাবে অংশ নিয়েছেন! মোট টিকিট: ",
+    alreadyJoined: "ℹ️ আপনি ইতিমধ্যেই অংশ নিয়েছেন!",
+    captchaPrompt: "🧮 অংশ নিতে এই অঙ্কটির উত্তর দিন:\n<b>{q} = ?</b>",
+    captchaWrong: "❌ ভুল উত্তর! আবার চেষ্টা করুন।",
+    endedMsg: "🏁 <b>গিভঅ্যাওয়ে শেষ হয়েছে!</b>",
+    winnersTitle: "🏆 <b>বিজয়ী:</b>",
+    noParticipants: "এই গিভঅ্যাওয়েতে কেউ অংশ নেয়নি।",
+    noGiveaways: "আপনার এখনো কোনো গিভঅ্যাওয়ে নেই।",
+    adminPanel: "👑 <b>ওনার গ্লোবাল প্যানেল</b>\n\n👥 মোট ইউজার: {users}\n🎁 মোট গিভঅ্যাওয়ে: {total}\n🟢 চালু গিভঅ্যাওয়ে: {active}\n🔒 মাস্টার চ্যানেল: {master}",
+    savedDraft: "💾 ড্রাফট সেভ হয়েছে! Manage থেকে পরে আবার চালু করতে পারবেন।",
+    published: "✅ <b>গিভঅ্যাওয়ে সফলভাবে পাবলিশ হয়েছে!</b>",
+    invalidInput: "⚠️ সঠিক তথ্য দিন, আবার চেষ্টা করুন।"
   },
   hi: {
-    welcome: (n) => `👋 <b>स्वागत है, ${esc(n)}!</b>\nऑटो-विनर और Force-Join के साथ सेकंडों में गिवअवे बनाएं।`,
-    start_new: "🎁 नया गिवअवे",
-    manage: "🔥 गिवअवे मैनेज करें",
-    admin_btn: "🛠 ओनर पैनल",
-    lang_btn: "🌐 भाषा (Language)",
-    back: "⬅️ पीछे",
-    cont: "✅ आगे बढ़ें",
-    cancel: "❌ रद्द करें",
-    save_close: "💾 सेव और बंद",
-    pick_group: "👥 ग्रुप चुनें",
-    pick_channel: "📢 चैनल चुनें",
-    join_btn: "🎉 गिवअवे में जुड़ें",
-    ended_btn: "🏆 गिवअवे समाप्त",
-    step1: "<b>1/9 | चैट</b>\nनीचे के बटन से चैनल/ग्रुप चुनें, या <code>@username</code> / ID भेजें।",
-    step2: "<b>2/9 | इनाम (Prize)</b>\nइनाम का विवरण लिखें, या कैप्शन के साथ <b>फोटो/वीडियो</b> भेजें।",
-    step3: (w) => `<b>3/9 | विजेता</b>\n<b>${w}</b> चुना गया। नीचे टैप करें या संख्या लिखें।`,
-    step4: (d) => `<b>4/9 | समय</b>\n<b>${d}</b> चुना गया। नीचे टैप करें या लिखें (जैसे <code>10m</code>, <code>12h</code>, <code>7d</code>)।`,
-    step5: "<b>5/9 | अतिरिक्त Force-Join चैट</b>\nअन्य चैनल/ग्रुप का <code>@username</code> भेजें। ओनर का मास्टर चैनल हमेशा अनिवार्य रहेगा।",
-    step6: "<b>6/9 | कौन भाग ले सकता है</b>\nवैकल्पिक नियम और बोनस एंट्री सेट करें:",
-    step7: "<b>7/9 | एंट्री तरीका</b>\nयूजर्स कैसे जुड़ेंगे चुनें:",
-    step8: "<b>8/9 | पोस्ट डिज़ाइन</b>\nभाषा, बटन नाम और नोटिफिकेशन सेट करें:",
-    step9: "<b>9/9 | रिव्यू और पब्लिश</b>\nसब कुछ चेक करके हरा <b>Publish</b> बटन दबाएं:",
-    to_participate: "भाग लेने के लिए",
-    join_prefix: "जॉइन करें:",
-    tap_join: "नीचे बटन पर टैप करके जुड़ें",
-    participants: "प्रतिभागी",
-    winners: "विजेता",
-    ends_in: "समाप्त होगा",
-    hosted_by: "आयोजक",
-    winners_title: "🏆 <b>गिवअवे समाप्त — विजेता!</b>",
-    prize_lbl: "इनाम",
-    no_participants: "<i>कोई प्रतिभागी नहीं मिला।</i>",
-    entry_ok: "✅ आपकी एंट्री दर्ज हो गई! शुभकामनाएँ!",
-    entry_dup: "ℹ️ आप पहले ही जुड़ चुके हैं!",
-    gw_ended: "⛔ यह गिवअवे समाप्त हो चुका है।",
-    must_join: "🔒 भाग लेने के लिए पहले इन चैनलों से जुड़ें:",
-    need_premium: "⭐ यह गिवअवे केवल Telegram Premium यूजर्स के लिए है।",
-    need_name: (t) => `🏷 भाग लेने के लिए आपके नाम में "${t}" होना चाहिए।`,
-    captcha_prompt: (q) => `🤖 <b>सत्यापन:</b> <b>${q}</b> क्या है?`,
-    captcha_wrong: "❌ गलत उत्तर! फिर से कोशिश करें।",
-    invite_friends: "👥 दोस्तों को इनवाइट (+1 एंट्री)",
-    ref_msg: (link) => `✅ <b>एंट्री दर्ज!</b>\n\n🔗 अधिक चांस के लिए शेयर करें:\n<code>${esc(link)}</code>`,
-    published: (ch) => `🚀 <b>पब्लिश हो गया: <code>${esc(ch)}</code>!</b>`,
-    saved_draft: "💾 ड्राफ्ट सेव हो गया।",
-    no_active: "📭 अभी कोई गिवअवे नहीं है।",
-    manage_title: "🔥 <b>आपके गिवअवे</b>\nमैनेज करने के लिए टैप करें:",
-    end_now: "🏁 अभी समाप्त करें",
-    reroll: "🔄 नया विजेता (Reroll)",
-    del_gw: "🗑 हटाएं",
-    active_lbl: "🟢 चालू",
-    ended_lbl: "🏁 समाप्त",
+    langName: "हिन्दी",
+    welcome: "🎉 <b>Multi-Channel Giveaway Bot Pro में आपका स्वागत है!</b>\n\nForce-Join, रेफ़रल बोनस, मैथ कैप्चा और ऑटो-विनर के साथ गिवअवे बनाएं।",
+    btnCreate: "➕ नया गिवअवे",
+    btnManage: "📋 गिवअवे मैनेज करें",
+    btnLang: "🌐 भाषा",
+    btnAdmin: "👑 ओनर पैनल",
+    btnCancel: "❌ रद्द करें",
+    btnBack: "⬅️ पीछे",
+    btnSaveDraft: "💾 ड्राफ्ट सेव करें",
+    btnPublish: "🚀 पब्लिश करें",
+    btnEnter: "🎉 भाग लें",
+    step1: "<b>चरण 1/9: चैट चुनें</b>\nनीचे दिए बटन से ग्रुप/चैनल चुनें या <code>@username</code> / <code>-100...</code> ID भेजें।",
+    btnPickChannel: "📢 चैनल चुनें",
+    btnPickGroup: "👥 ग्रुप चुनें",
+    step2: "<b>चरण 2/9: पुरस्कार और मीडिया</b>\nपुरस्कार का विवरण लिखें या कैप्शन के साथ फ़ोटो/वीडियो भेजें।",
+    step3: "<b>चरण 3/9: विजेताओं की संख्या</b>\nबटन चुनें या संख्या लिखें।",
+    step4: "<b>चरण 4/9: अवधि</b>\nबटन चुनें या कस्टम समय लिखें (<code>10m</code>, <code>12h</code>, <code>5d</code>)।",
+    step5: "<b>चरण 5/9: अतिरिक्त चैट (Force-Join)</b>\n<code>@channel</code> भेजें या बोनस के लिए <code>@channel bonus</code>।",
+    btnNext: "➡️ अगला चरण",
+    step6: "<b>चरण 6/9: नियम और बोनस</b>\nनीचे टॉगल करें और Next दबाएं।",
+    step7: "<b>चरण 7/9: एंट्री मेथड</b>\nएंट्री का तरीका चुनें:",
+    step8: "<b>चरण 8/9: पोस्ट कस्टमाइज़ेशन</b>\nभाषा, बटन नाम और नोट्स सेट करें।",
+    step9: "<b>चरण 9/9: समीक्षा और पब्लिश</b>\nसब सही होने पर Publish दबाएं!",
+    mustJoinMaster: "⚠️ भाग लेने के लिए पहले हमारे मास्टर चैनल से जुड़ें:",
+    mustJoinExtra: "⚠️ कृपया आवश्यक चैट से जुड़ें:",
+    btnCheckJoin: "✅ जुड़ गया / जांचें",
+    joinedSuccess: "✅ आप सफलतापूर्वक शामिल हो गए! कुल टिकट: ",
+    alreadyJoined: "ℹ️ आप पहले से शामिल हैं!",
+    captchaPrompt: "🧮 कैप्चा हल करें:\n<b>{q} = ?</b>",
+    captchaWrong: "❌ गलत उत्तर। पुनः प्रयास करें!",
+    endedMsg: "🏁 <b>गिवअवे समाप्त!</b>",
+    winnersTitle: "🏆 <b>विजेता:</b>",
+    noParticipants: "कोई प्रतिभागी शामिल नहीं हुआ।",
+    noGiveaways: "अभी कोई गिवअवे नहीं है।",
+    adminPanel: "👑 <b>ओनर ग्लोबल पैनल</b>\n\n👥 कुल यूज़र: {users}\n🎁 कुल गिवअवे: {total}\n🟢 सक्रिय: {active}\n🔒 मास्टर चैनल: {master}",
+    savedDraft: "💾 ड्राफ्ट सेव हो गया!",
+    published: "✅ <b>गिवअवे पब्लिश हो गया!</b>",
+    invalidInput: "⚠️ अमान्य इनपुट।"
   },
   ar: {
-    welcome: (n) => `👋 <b>مرحبًا ${esc(n)}!</b>\nأنشئ مسابقات احترافية مع اختيار تلقائي للفائزين والانضمام الإجباري.`,
-    start_new: "🎁 مسابقة جديدة",
-    manage: "🔥 إدارة المسابقات",
-    admin_btn: "🛠 لوحة المالك",
-    lang_btn: "🌐 اللغة (Language)",
-    back: "⬅️ رجوع",
-    cont: "✅ متابعة",
-    cancel: "❌ إلغاء",
-    save_close: "💾 حفظ وإغلاق",
-    pick_group: "👥 اختر مجموعة",
-    pick_channel: "📢 اختر قناة",
-    join_btn: "🎉 انضم للمسابقة",
-    ended_btn: "🏆 انتهت المسابقة",
-    step1: "<b>1/9 | القناة أو المجموعة</b>\nاختر من الأزرار أو أرسل <code>@username</code> أو ID.",
-    step2: "<b>2/9 | الجائزة</b>\nأرسل وصف الجائزة كنص أو <b>صورة/فيديو</b> مع وصف.",
-    step3: (w) => `<b>3/9 | الفائزون</b>\nتم اختيار <b>${w}</b>. اضغط أدناه أو اكتب رقمًا.`,
-    step4: (d) => `<b>4/9 | المدة</b>\nتم اختيار <b>${d}</b>. اضغط أدناه أو اكتب مثل <code>12h</code> أو <code>7d</code>.`,
-    step5: "<b>5/9 | قنوات إضافية مطلوبة</b>\nأرسل <code>@username</code> لقنوات إضافية. قناة المالك مطلوبة دائمًا تلقائيًا.",
-    step6: "<b>6/9 | شروط المشاركة</b>\nفعّل القواعد الاختيارية والإحالات:",
-    step7: "<b>7/9 | طريقة المشاركة</b>\nاختر كيف ينضم الأعضاء:",
-    step8: "<b>8/9 | تصميم المنشور</b>\nخصص اللغة واسم الزر والإشعارات:",
-    step9: "<b>9/9 | المراجعة والنشر</b>\nراجع التفاصيل واضغط <b>نشر</b>:",
-    to_participate: "للمشاركة",
-    join_prefix: "انضم إلى",
-    tap_join: "اضغط على الزر أدناه للمشاركة",
-    participants: "المشاركون",
-    winners: "الفائزون",
-    ends_in: "تنتهي في",
-    hosted_by: "برعاية",
-    winners_title: "🏆 <b>انتهت المسابقة — الفائزون!</b>",
-    prize_lbl: "الجائزة",
-    no_participants: "<i>لا يوجد مشاركون.</i>",
-    entry_ok: "✅ تم تسجيل مشاركتك! بالتوفيق!",
-    entry_dup: "ℹ️ لقد انضممت بالفعل!",
-    gw_ended: "⛔ انتهت هذه المسابقة.",
-    must_join: "🔒 يرجى الانضمام إلى القنوات المطلوبة أولاً:",
-    need_premium: "⭐ هذه المسابقة لمشتركي Telegram Premium فقط.",
-    need_name: (t) => `🏷 يجب أن يحتوي اسمك على "${t}".`,
-    captcha_prompt: (q) => `🤖 <b>تحقق سريع:</b> كم يساوي <b>${q}</b>؟`,
-    captcha_wrong: "❌ إجابة خاطئة! حاول مرة أخرى.",
-    invite_friends: "👥 ادعُ أصدقاءك (+1 فرصة)",
-    ref_msg: (link) => `✅ <b>تم تسجيلك!</b>\n\n🔗 شارك رابط الإحالة لزيادة فرصك:\n<code>${esc(link)}</code>`,
-    published: (ch) => `🚀 <b>تم النشر في <code>${esc(ch)}</code>!</b>`,
-    saved_draft: "💾 تم حفظ المسودة.",
-    no_active: "📭 ليس لديك مسابقات بعد.",
-    manage_title: "🔥 <b>مسابقاتك</b>\nاضغط للإدارة:",
-    end_now: "🏁 إنهاء الآن",
-    reroll: "🔄 إعادة السحب",
-    del_gw: "🗑 حذف",
-    active_lbl: "🟢 نشطة",
-    ended_lbl: "🏁 منتهية",
-  },
+    langName: "العربية",
+    welcome: "🎉 <b>مرحبًا بك في Multi-Channel Giveaway Bot Pro!</b>\n\nأنشئ مسابقات احترافية مع الاشتراك الإجباري، الإحالات، الكابتشا، واختيار الفائزين تلقائيًا.",
+    btnCreate: "➕ إنشاء مسابقة",
+    btnManage: "📋 إدارة المسابقات",
+    btnLang: "🌐 اللغة",
+    btnAdmin: "👑 لوحة المالك",
+    btnCancel: "❌ إلغاء",
+    btnBack: "⬅️ رجوع",
+    btnSaveDraft: "💾 حفظ كمسودة",
+    btnPublish: "🚀 نشر المسابقة",
+    btnEnter: "🎉 اشترك الآن",
+    step1: "<b>الخطوة 1/9: اختر القناة أو المجموعة</b>\nاستخدم الزر بالأسفل أو أرسل <code>@username</code> أو <code>-100...</code> ID.",
+    btnPickChannel: "📢 اختر قناة",
+    btnPickGroup: "👥 اختر مجموعة",
+    step2: "<b>الخطوة 2/9: الجائزة والوسائط</b>\nأرسل نص الجائزة أو صورة/فيديو مع وصف.",
+    step3: "<b>الخطوة 3/9: عدد الفائزين</b>\nاختر رقمًا أو أرسل عددًا مخصصًا.",
+    step4: "<b>الخطوة 4/9: المدة</b>\nاختر مدة أو أرسل (<code>10m</code>, <code>12h</code>, <code>5d</code>).",
+    step5: "<b>الخطوة 5/9: قنوات الاشتراك الإجباري</b>\nأرسل <code>@channel</code> أو للمكافأة <code>@channel bonus</code>.",
+    btnNext: "➡️ التالي",
+    step6: "<b>الخطوة 6/9: شروط المشاركة</b>\nقم بتفعيل أو تعطيل الخيارات ثم اضغط التالي.",
+    step7: "<b>الخطوة 7/9: طريقة الاشتراك</b>\nاختر طريقة دخول المستخدمين:",
+    step8: "<b>الخطوة 8/9: تخصيص المنشور</b>\nعدل اللغة، اسم الزر، والملاحظات.",
+    step9: "<b>الخطوة 9/9: المراجعة والنشر</b>\nراجع المسابقة واضغط نشر!",
+    mustJoinMaster: "⚠️ يجب الاشتراك في القناة الرئيسية أولاً:",
+    mustJoinExtra: "⚠️ يرجى الاشتراك في القنوات المطلوبة:",
+    btnCheckJoin: "✅ اشتركت / تحقق",
+    joinedSuccess: "✅ تم تسجيلك بنجاح! عدد التذاكر: ",
+    alreadyJoined: "ℹ️ أنت مشترك بالفعل!",
+    captchaPrompt: "🧮 حل المسألة للدخول:\n<b>{q} = ?</b>",
+    captchaWrong: "❌ إجابة خاطئة، حاول مجددًا!",
+    endedMsg: "🏁 <b>انتهت المسابقة!</b>",
+    winnersTitle: "🏆 <b>الفائزون:</b>",
+    noParticipants: "لا يوجد مشاركون.",
+    noGiveaways: "لا توجد مسابقات بعد.",
+    adminPanel: "👑 <b>لوحة المالك</b>\n\n👥 المستخدمون: {users}\n🎁 المسابقات: {total}\n🟢 النشطة: {active}\n🔒 القناة الرئيسية: {master}",
+    savedDraft: "💾 تم حفظ المسودة!",
+    published: "✅ <b>تم نشر المسابقة بنجاح!</b>",
+    invalidInput: "⚠️ إدخال غير صالح."
+  }
 };
 
-const T = (lang) => I18N[lang] || I18N.en;
-
-// ============================================================================
-// KV Storage Helpers
-// ============================================================================
-async function kvGet(env, key, fb = null) {
-  try {
-    if (env.BOT_KV) {
-      const val = await env.BOT_KV.get(key, "json");
-      return val ?? fb;
-    }
-    return MEM.has(key) ? MEM.get(key) : fb;
-  } catch {
-    return fb;
-  }
-}
-
-async function kvPut(env, key, val) {
-  if (env.BOT_KV) await env.BOT_KV.put(key, JSON.stringify(val));
-  else MEM.set(key, val);
-}
-
-async function kvDel(env, key) {
-  if (env.BOT_KV) await env.BOT_KV.delete(key);
-  else MEM.delete(key);
-}
-
-async function getGlobalCfg(env) {
-  return await kvGet(env, "gw:global", {
-    owner_id: env.ADMIN_ID ? Number(env.ADMIN_ID) : null,
-    bot_username: "",
-    master_channel: "",
-    master_invite: "",
-    total_giveaways: 0,
-  });
-}
-
-const saveGlobalCfg = async (env, c) => {
-  await kvPut(env, "gw:global", c);
-  return c;
-};
-
-async function trackUser(env, uid) {
-  const users = await kvGet(env, "gw:users", []);
-  if (!users.includes(uid)) {
-    users.push(uid);
-    await kvPut(env, "gw:users", users);
-  }
-  return users;
-}
-
-const getUserLang = async (env, uid) => (await kvGet(env, `gw:lang:${uid}`, "bn")) || "bn";
-const setUserLang = (env, uid, l) => kvPut(env, `gw:lang:${uid}`, l);
-const getSess = (env, uid) => kvGet(env, `gw:sess:${uid}`, null);
-const saveSess = (env, uid, s) => kvPut(env, `gw:sess:${uid}`, s);
-const clearSess = (env, uid) => kvDel(env, `gw:sess:${uid}`);
-
-const getGw = (env, id) => kvGet(env, `gw:item:${id}`, null);
-const saveGw = (env, gw) => kvPut(env, `gw:item:${gw.id}`, gw);
-const getEntries = async (env, id) => {
-  const list = await kvGet(env, `gw:ent:${id}`, []);
-  return Array.isArray(list) ? list : [];
-};
-const saveEntries = (env, id, list) => kvPut(env, `gw:ent:${id}`, list);
-
-const getActiveIds = async (env) => {
-  const a = await kvGet(env, "gw:active", []);
-  return Array.isArray(a) ? a : [];
-};
-const saveActiveIds = (env, a) => kvPut(env, "gw:active", a);
-
-const getUserGwIds = async (env, uid) => {
-  const a = await kvGet(env, `gw:mine:${uid}`, []);
-  return Array.isArray(a) ? a : [];
-};
-const saveUserGwIds = (env, uid, a) => kvPut(env, `gw:mine:${uid}`, a);
-
-// ============================================================================
-// Utilities & Telegram API
-// ============================================================================
-const esc = (s = "") =>
-  String(s)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-
-function genId(len = 7) {
-  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
-  let out = "g";
-  for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
-  return out;
-}
-
-function parseDuration(str = "") {
-  const s = str.trim().toLowerCase();
-  if (!s) return null;
-  let totalSec = 0;
-  let matched = false;
-  const re = /(\d+)\s*([dhms])/g;
-  let m;
-  while ((m = re.exec(s))) {
-    matched = true;
-    const n = Number(m[1]);
-    const u = m[2];
-    if (u === "d") totalSec += n * 86400;
-    else if (u === "h") totalSec += n * 3600;
-    else if (u === "m") totalSec += n * 60;
-    else if (u === "s") totalSec += n;
-  }
-  if (!matched && /^\d+$/.test(s)) {
-    totalSec = Number(s) * 3600;
-    matched = true;
-  }
-  if (!matched || totalSec < 60) return null;
-  return totalSec;
-}
-
-function fmtDuration(sec) {
-  const d = Math.floor(sec / 86400);
-  const h = Math.floor((sec % 86400) / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  const parts = [];
-  if (d) parts.push(`${d}d`);
-  if (h) parts.push(`${h}h`);
-  if (m || !parts.length) parts.push(`${m}m`);
-  return parts.join(" ");
-}
-
-function fmtRemaining(endsAt) {
-  const left = Math.max(0, Math.floor((endsAt - Date.now()) / 1000));
-  return left ? fmtDuration(left) : "0m";
-}
-
-function normChat(raw = "") {
-  const v = raw.trim();
-  if (!v) return null;
-  if (v.startsWith("@") && v.length > 1 && !v.includes(" ")) return v;
-  if (/^-?\d+$/.test(v)) return v;
-  if (v.includes("t.me/")) {
-    const h = v.replace(/\/+$/, "").split("/").pop();
-    return h && !h.startsWith("+") ? `@${h}` : null;
-  }
-  return null;
+function getT(lang) {
+  return I18N[lang] || I18N.en;
 }
 
 async function tg(env, method, body = {}) {
-  const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
+  const res = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify(body)
   });
-  const d = await r.json();
-  if (!d.ok) throw new Error(d.description || method);
-  return d.result;
+  return res.json();
 }
 
-const sendTxt = (env, cid, text, rm) =>
-  tg(env, "sendMessage", {
-    chat_id: cid,
-    text,
-    parse_mode: "HTML",
-    disable_web_page_preview: true,
-    ...(rm ? { reply_markup: rm } : {}),
-  });
+async function getKV(env, key, def = null) {
+  const val = await env.BOT_KV.get(key, "json");
+  return val !== null ? val : def;
+}
 
-const editTxt = (env, cid, mid, text, rm) =>
-  tg(env, "editMessageText", {
-    chat_id: cid,
-    message_id: mid,
-    text,
-    parse_mode: "HTML",
-    disable_web_page_preview: true,
-    ...(rm ? { reply_markup: rm } : {}),
-  });
+async function setKV(env, key, val) {
+  await env.BOT_KV.put(key, JSON.stringify(val));
+}
 
-async function ensureBotUsername(env, gcfg) {
-  if (gcfg.bot_username) return gcfg.bot_username;
-  try {
-    const me = await tg(env, "getMe");
-    if (me?.username) {
-      gcfg.bot_username = me.username;
-      await saveGlobalCfg(env, gcfg);
+function parseDuration(str) {
+  const m = String(str || "").trim().toLowerCase().match(/^(\d+)([mhd])$/);
+  if (!m) return null;
+  const n = parseInt(m[1], 10);
+  if (n <= 0) return null;
+  if (m[2] === "m") return n * 60 * 1000;
+  if (m[2] === "h") return n * 60 * 60 * 1000;
+  if (m[2] === "d") return n * 24 * 60 * 60 * 1000;
+  return null;
+}
+
+function formatDuration(ms) {
+  const mins = Math.round(ms / 60000);
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 48) return `${hrs}h`;
+  return `${Math.round(hrs / 24)}d`;
+}
+
+async function getUser(env, id) {
+  let u = await getKV(env, `user:${id}`);
+  if (!u) {
+    u = { id, lang: "bn", joinedAt: Date.now() };
+    await setKV(env, `user:${id}`, u);
+    const list = await getKV(env, "all_users", []);
+    if (!list.includes(id)) {
+      list.push(id);
+      await setKV(env, "all_users", list);
     }
-  } catch {}
-  return gcfg.bot_username || "";
-}
-
-async function isMember(env, uid, chatId) {
-  if (!chatId) return true;
-  try {
-    const res = await tg(env, "getChatMember", { chat_id: chatId, user_id: uid });
-    return ["member", "administrator", "creator"].includes(res.status);
-  } catch {
-    return false;
   }
+  return u;
 }
 
-// ============================================================================
-// Giveaway Post Rendering & Keyboards
-// ============================================================================
-function defaultDraft(uid, lang) {
-  return {
-    step: 1,
-    owner_id: uid,
-    lang,
-    chat_id: "",
-    chat_title: "",
-    prize_text: "",
-    media_type: null,
-    media_id: null,
-    winners: 1,
-    duration_sec: 86400, // 1d default
-    extra_chats: [], // [{ id, optional: false }]
-    require_premium: false,
-    name_contains: "",
-    referrals: true,
-    entry_mode: "bot_captcha", // "post" | "bot" | "bot_captcha"
-    btn_text: "",
-    hosted_by: "",
-    notes: "",
-    notify_winners: true,
-    awaiting_input: null, // null | "extra_chat" | "name_contains" | "btn_text" | "hosted_by" | "notes"
-  };
-}
-
-function renderGwPost(gw, count, gcfg, isPreview = false) {
-  const t = T(gw.lang || "en");
-  const reqChats = [];
-  if (gcfg.master_channel) reqChats.push(gcfg.master_channel);
-  if (gw.chat_id && !reqChats.includes(gw.chat_id)) reqChats.push(gw.chat_id);
-  for (const ec of gw.extra_chats || []) {
-    if (!ec.optional && !reqChats.includes(ec.id)) reqChats.push(ec.id);
-  }
-
-  const reqLines = reqChats.map((c) => `• ${t.join_prefix} ${esc(c)}`);
-  reqLines.push(`• ${t.tap_join}`);
-  if (gw.require_premium) reqLines.push("• Telegram Premium Only");
-  if (gw.name_contains) reqLines.push(`• Name contains: <code>${esc(gw.name_contains)}</code>`);
-  if (gw.referrals) reqLines.push("• Invite friends for +1 bonus entry");
-
-  const endsStr = gw.ends_at
-    ? new Date(gw.ends_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka" })
-    : `in ${fmtDuration(gw.duration_sec || 86400)}`;
-
-  let out = `🎉 <b>${esc(gw.prize_text || "Giveaway Prize")}</b> 🎉\n\n`;
-  out += `<blockquote><b>${t.to_participate}:</b>\n${reqLines.join("\n")}</blockquote>\n\n`;
-  if (gw.hosted_by) out += `👤 <b>${t.hosted_by}:</b> ${esc(gw.hosted_by)}\n`;
-  if (gw.notes) out += `ℹ️ ${esc(gw.notes)}\n\n`;
-  out += `👥 <b>${t.participants}:</b> ${count}\n`;
-  out += `🏆 <b>${t.winners}:</b> ${gw.winners}\n`;
-  out += `⏰ <b>${t.ends_in}:</b> ${esc(endsStr)}`;
-  if (isPreview) out = `<i>[PREVIEW]</i>\n\n${out}`;
-  return out;
-}
-
-function gwJoinMarkup(gw, count, botUsername, ended = false) {
-  const t = T(gw.lang || "en");
-  if (ended) {
-    return { inline_keyboard: [[{ text: t.ended_btn, callback_data: "noop", style: "danger" }]] };
-  }
-  const label = `${gw.btn_text || t.join_btn} (${count})`;
-  if (gw.entry_mode === "post" || !botUsername) {
-    return { inline_keyboard: [[{ text: label, callback_data: `join:${gw.id}`, style: "success" }]] };
-  }
-  return {
-    inline_keyboard: [[{ text: label, url: `https://t.me/${botUsername}?start=join_${gw.id}`, style: "success" }]],
-  };
-}
-
-function mainMenuKb(lang, isOwner) {
-  const t = T(lang);
+function mainMenu(t, isOwner) {
   const rows = [
-    [{ text: t.start_new, callback_data: "menu:new", style: "success" }],
-    [{ text: t.manage, callback_data: "menu:manage", style: "primary" }],
-    [{ text: `${t.lang_btn}: ${LANG_NAMES[lang]}`, callback_data: "menu:lang", style: "primary" }],
+    [{ text: t.btnCreate, callback_data: "wiz:start", style: "success" }],
+    [
+      { text: t.btnManage, callback_data: "mgr:list", style: "primary" },
+      { text: t.btnLang, callback_data: "lang:menu", style: "primary" }
+    ]
   ];
   if (isOwner) {
-    rows.push([{ text: t.admin_btn, callback_data: "adm:home", style: "danger" }]);
+    rows.push([{ text: t.btnAdmin, callback_data: "adm:panel", style: "danger" }]);
   }
   return { inline_keyboard: rows };
 }
 
-function chatPickerReplyKb(lang) {
-  const t = T(lang);
-  return {
-    keyboard: [
-      [
-        {
-          text: t.pick_group,
-          request_chat: { request_id: 101, chat_is_channel: false, bot_is_member: true },
-        },
-        {
-          text: t.pick_channel,
-          request_chat: { request_id: 102, chat_is_channel: true, bot_is_member: true },
-        },
-      ],
-      [{ text: t.cancel, style: "danger" }],
-    ],
-    resize_keyboard: true,
-    one_time_keyboard: true,
-  };
-}
-
-function ownerPanelKb(gcfg) {
-  return {
-    inline_keyboard: [
-      [
-        { text: "📊 Stats", callback_data: "adm:stats", style: "primary" },
-        { text: "📣 Broadcast", callback_data: "adm:bc", style: "success" },
-      ],
-      [
-        {
-          text: gcfg.master_channel ? `📢 Master: ${gcfg.master_channel}` : "📢 Set Master Channel",
-          callback_data: "adm:master",
-          style: "primary",
-        },
-      ],
-      [
-        ...(gcfg.master_channel
-          ? [{ text: "🗑 Clear Master Channel", callback_data: "adm:masteroff", style: "danger" }]
-          : []),
-        { text: "⬅️ Main Menu", callback_data: "menu:home", style: "primary" },
-      ],
-    ],
-  };
-}
-
-// ============================================================================
-// Wizard Step Renderer
-// ============================================================================
-async function showStep(env, cid, d, gcfg, mid = null) {
-  const t = T(d.lang || "en");
-  let text = "";
-  let rm = null;
-
-  if (d.step === 1) {
-    await sendTxt(env, cid, t.step1, chatPickerReplyKb(d.lang));
-    return;
-  }
-  if (d.step === 2) {
-    text = t.step2;
-    rm = {
-      inline_keyboard: [
-        [
-          { text: t.back, callback_data: "wiz:go:1", style: "primary" },
-          { text: t.save_close, callback_data: "wiz:saveclose", style: "primary" },
-        ],
-      ],
-    };
-  } else if (d.step === 3) {
-    text = t.step3(d.winners);
-    rm = {
-      inline_keyboard: [
-        [1, 2, 5].map((n) => ({
-          text: `${d.winners === n ? "✅ " : ""}${n}`,
-          callback_data: `wiz:win:${n}`,
-          style: d.winners === n ? "success" : "primary",
-        })),
-        [{ text: t.cont, callback_data: "wiz:go:4", style: "success" }],
-        [{ text: t.back, callback_data: "wiz:go:2", style: "primary" }],
-      ],
-    };
-  } else if (d.step === 4) {
-    text = t.step4(fmtDuration(d.duration_sec));
-    const opts = [
-      ["1d", 86400],
-      ["3d", 259200],
-      ["7d", 604800],
-    ];
-    rm = {
-      inline_keyboard: [
-        opts.map(([lbl, sec]) => ({
-          text: `${d.duration_sec === sec ? "✅ " : ""}${lbl}`,
-          callback_data: `wiz:dur:${sec}`,
-          style: d.duration_sec === sec ? "success" : "primary",
-        })),
-        [{ text: t.cont, callback_data: "wiz:go:5", style: "success" }],
-        [{ text: t.back, callback_data: "wiz:go:3", style: "primary" }],
-      ],
-    };
-  } else if (d.step === 5) {
-    const extraList = (d.extra_chats || [])
-      .map((c, i) => `${i + 1}. <code>${esc(c.id)}</code> (${c.optional ? "Optional +1" : "Required"})`)
-      .join("\n");
-    text = `${t.step5}\n\n<b>Added:</b>\n${extraList || "<i>None</i>"}`;
-    const rows = [
-      [{ text: "➕ Add Channel / Group", callback_data: "wiz:ask:extra_chat", style: "primary" }],
-    ];
-    (d.extra_chats || []).forEach((c, i) => {
-      rows.push([
-        {
-          text: `${c.id} (${c.optional ? "Opt +1" : "Req"})`,
-          callback_data: `wiz:extog:${i}`,
-          style: "primary",
-        },
-        { text: "🗑", callback_data: `wiz:exdel:${i}`, style: "danger" },
-      ]);
-    });
-    rows.push([{ text: t.cont, callback_data: "wiz:go:6", style: "success" }]);
-    rows.push([{ text: t.back, callback_data: "wiz:go:4", style: "primary" }]);
-    rm = { inline_keyboard: rows };
-  } else if (d.step === 6) {
-    text = t.step6;
-    rm = {
-      inline_keyboard: [
-        [
-          {
-            text: `👥 Referrals: ${d.referrals ? "ON (+1)" : "OFF"}`,
-            callback_data: "wiz:tog:ref",
-            style: d.referrals ? "success" : "primary",
-          },
-        ],
-        [
-          {
-            text: `👑 Premium Only: ${d.require_premium ? "ON" : "OFF"}`,
-            callback_data: "wiz:tog:prem",
-            style: d.require_premium ? "success" : "primary",
-          },
-        ],
-        [
-          {
-            text: `🏷 Name Contains: ${d.name_contains || "OFF"}`,
-            callback_data: "wiz:ask:name_contains",
-            style: d.name_contains ? "success" : "primary",
-          },
-        ],
-        [{ text: t.cont, callback_data: "wiz:go:7", style: "success" }],
-        [{ text: t.back, callback_data: "wiz:go:5", style: "primary" }],
-      ],
-    };
-  } else if (d.step === 7) {
-    text = t.step7;
-    rm = {
-      inline_keyboard: [
-        [
-          {
-            text: `${d.entry_mode === "post" ? "✅ " : ""}In post (no captcha)`,
-            callback_data: "wiz:mode:post",
-            style: d.entry_mode === "post" ? "success" : "primary",
-          },
-        ],
-        [
-          {
-            text: `${d.entry_mode === "bot" ? "✅ " : ""}In bot (no captcha)`,
-            callback_data: "wiz:mode:bot",
-            style: d.entry_mode === "bot" ? "success" : "primary",
-          },
-        ],
-        [
-          {
-            text: `${d.entry_mode === "bot_captcha" ? "✅ " : ""}In bot + captcha`,
-            callback_data: "wiz:mode:bot_captcha",
-            style: d.entry_mode === "bot_captcha" ? "success" : "primary",
-          },
-        ],
-        [{ text: t.cont, callback_data: "wiz:go:8", style: "success" }],
-        [{ text: t.back, callback_data: "wiz:go:6", style: "primary" }],
-      ],
-    };
-  } else if (d.step === 8) {
-    text = t.step8;
-    rm = {
-      inline_keyboard: [
-        [{ text: `🌐 Post Lang: ${LANG_NAMES[d.lang]}`, callback_data: "wiz:cyclelang", style: "primary" }],
-        [
-          { text: `🔘 Button: ${d.btn_text || "Default"}`, callback_data: "wiz:ask:btn_text", style: "primary" },
-          { text: `👤 Hosted by`, callback_data: "wiz:ask:hosted_by", style: "primary" },
-        ],
-        [
-          { text: `ℹ️ Extra Notes`, callback_data: "wiz:ask:notes", style: "primary" },
-          {
-            text: `🔔 Notify Winners: ${d.notify_winners ? "ON" : "OFF"}`,
-            callback_data: "wiz:tog:notify",
-            style: d.notify_winners ? "success" : "primary",
-          },
-        ],
-        [{ text: t.cont, callback_data: "wiz:go:9", style: "success" }],
-        [{ text: t.back, callback_data: "wiz:go:7", style: "primary" }],
-      ],
-    };
-  } else if (d.step === 9) {
-    text = `${t.step9}\n\n${renderGwPost(d, 0, gcfg, true)}`;
-    rm = {
-      inline_keyboard: [
-        [{ text: `✅ Publish to ${d.chat_id}`, callback_data: "wiz:publish", style: "success" }],
-        [
-          { text: `🏆 Winners: ${d.winners}`, callback_data: "wiz:go:3", style: "primary" },
-          { text: `⏰ ${fmtDuration(d.duration_sec)}`, callback_data: "wiz:go:4", style: "primary" },
-        ],
-        [
-          { text: "📢 Extra Chats", callback_data: "wiz:go:5", style: "primary" },
-          { text: "🔒 Entry Rules", callback_data: "wiz:go:6", style: "primary" },
-        ],
-        [
-          { text: "🎨 Post Design", callback_data: "wiz:go:8", style: "primary" },
-          { text: "🎁 Edit Prize", callback_data: "wiz:go:2", style: "primary" },
-        ],
-        [
-          { text: t.save_close, callback_data: "wiz:saveclose", style: "primary" },
-          { text: t.cancel, callback_data: "wiz:cancel", style: "danger" },
-        ],
-      ],
-    };
-  }
-
-  if (mid) {
-    return editTxt(env, cid, mid, text, rm).catch(() => sendTxt(env, cid, text, rm));
-  }
-  return sendTxt(env, cid, text, rm);
-}
-
-// ============================================================================
-// Winner Selection & Channel Finalization
-// ============================================================================
-function pickWeightedWinners(entries, numWinners) {
-  const pool = entries.map((e) => ({ ...e, weight: Math.max(1, 1 + (e.bonus || 0)) }));
-  const winners = [];
-  while (winners.length < numWinners && pool.length > 0) {
-    const total = pool.reduce((s, x) => s + x.weight, 0);
-    let r = Math.random() * total;
-    let idx = 0;
-    for (let i = 0; i < pool.length; i++) {
-      r -= pool[i].weight;
-      if (r <= 0) {
-        idx = i;
-        break;
-      }
-    }
-    winners.push(pool[idx]);
-    pool.splice(idx, 1);
-  }
-  return winners;
-}
-
-async function finishGiveaway(env, gw, gcfg, isReroll = false) {
-  const t = T(gw.lang || "en");
-  const entries = await getEntries(env, gw.id);
-  const winners = pickWeightedWinners(entries, gw.winners || 1);
-
-  gw.status = "ended";
-  gw.winners_list = winners;
-  await saveGw(env, gw);
-
-  if (!isReroll) {
-    const active = (await getActiveIds(env)).filter((x) => x !== gw.id);
-    await saveActiveIds(env, active);
-  }
-
-  const winText = winners.length
-    ? winners
-        .map((w, i) => `${i + 1}. <a href="tg://user?id=${w.id}">${esc(w.name || "Winner")}</a>${w.username ? ` (@${esc(w.username)})` : ""}`)
-        .join("\n")
-    : t.no_participants;
-
-  const announce =
-    `${t.winners_title}\n\n` +
-    `🎁 <b>${t.prize_lbl}:</b> ${esc(gw.prize_text)}\n` +
-    `👥 <b>${t.participants}:</b> ${entries.length}\n\n` +
-    `<b>${t.winners}:</b>\n${winText}`;
-
-  try {
-    await tg(env, "sendMessage", {
-      chat_id: gw.chat_id,
-      text: announce,
-      parse_mode: "HTML",
-      ...(gw.message_id ? { reply_to_message_id: gw.message_id } : {}),
-    });
-    if (gw.message_id) {
-      await tg(env, "editMessageReplyMarkup", {
-        chat_id: gw.chat_id,
-        message_id: gw.message_id,
-        reply_markup: gwJoinMarkup(gw, entries.length, gcfg.bot_username, true),
-      }).catch(() => {});
-    }
-  } catch (e) {
-    console.error("Failed to announce winners:", e);
-  }
-
-  if (gw.notify_winners) {
-    for (const w of winners) {
-      await sendTxt(
-        env,
-        w.id,
-        `🎉 <b>Congratulations!</b>\nYou won the giveaway in <code>${esc(gw.chat_id)}</code>!\n\n🎁 <b>Prize:</b> ${esc(gw.prize_text)}`
-      ).catch(() => {});
+function buildPostText(gw, count = 0, ended = false, winners = []) {
+  const t = getT(gw.postLang || "en");
+  let txt = `🎁 <b>GIVEAWAY</b>\n\n`;
+  if (gw.prizeText) txt += `${gw.prizeText}\n\n`;
+  txt += `🏆 <b>Winners:</b> ${gw.winners}\n`;
+  txt += `👥 <b>Participants:</b> ${count}\n`;
+  if (gw.hostedBy) txt += `🎤 <b>Hosted by:</b> ${gw.hostedBy}\n`;
+  if (gw.notes) txt += `📝 ${gw.notes}\n`;
+  if (gw.premiumOnly) txt += `⭐️ <i>Telegram Premium Only</i>\n`;
+  if (gw.nameFilter) txt += `🔤 <i>Name must contain:</i> <code>${gw.nameFilter}</code>\n`;
+  if (gw.referrals) txt += `🔗 <i>Refer friends for +1 bonus ticket!</i>\n`;
+  if (gw.extraChats && gw.extraChats.length) {
+    txt += `\n📌 <b>Channels:</b>\n`;
+    for (const c of gw.extraChats) {
+      txt += `• ${c.chat} ${c.bonus ? "(Optional +1 bonus)" : "(Required)"}\n`;
     }
   }
-
-  await sendTxt(env, gw.owner_id, `✅ <b>Giveaway ${isReroll ? "Rerolled" : "Ended"}!</b>\n${announce}`).catch(() => {});
-  return winners;
-}
-
-// ============================================================================
-// Participant Entry Logic
-// ============================================================================
-async function checkAndRecordEntry(env, gw, user, gcfg, refId = null, skipCaptcha = false) {
-  const t = T(gw.lang || "en");
-  if (gw.status !== "active" || Date.now() >= gw.ends_at) {
-    return { ok: false, alert: t.gw_ended };
-  }
-
-  const entries = await getEntries(env, gw.id);
-  if (entries.some((e) => e.id === user.id)) {
-    return { ok: false, alert: t.entry_dup };
-  }
-
-  // 1. Eligibility checks
-  if (gw.require_premium && !user.is_premium) {
-    return { ok: false, alert: t.need_premium };
-  }
-  if (gw.name_contains) {
-    const fullName = `${user.first_name || ""} ${user.last_name || ""}`.toLowerCase();
-    if (!fullName.includes(gw.name_contains.toLowerCase())) {
-      return { ok: false, alert: t.need_name(gw.name_contains) };
-    }
-  }
-
-  // 2. Mandatory Force-Join (Master Channel + Giveaway Channel + Extra Required)
-  const required = [];
-  if (gcfg.master_channel) required.push(gcfg.master_channel);
-  if (gw.chat_id && !required.includes(gw.chat_id)) required.push(gw.chat_id);
-  for (const ec of gw.extra_chats || []) {
-    if (!ec.optional && !required.includes(ec.id)) required.push(ec.id);
-  }
-
-  const missing = [];
-  for (const ch of required) {
-    const ok = await isMember(env, user.id, ch);
-    if (!ok) missing.push(ch);
-  }
-  if (missing.length) {
-    return { ok: false, missing, alert: `${t.must_join}\n${missing.join(", ")}` };
-  }
-
-  // 3. Optional Captcha
-  if (gw.entry_mode === "bot_captcha" && !skipCaptcha) {
-    const a = 2 + Math.floor(Math.random() * 8);
-    const b = 1 + Math.floor(Math.random() * 8);
-    const ans = a + b;
-    const wrong1 = ans + 1 + Math.floor(Math.random() * 3);
-    const wrong2 = Math.max(1, ans - 1 - Math.floor(Math.random() * 2));
-    const opts = [ans, wrong1, wrong2].sort(() => Math.random() - 0.5);
-    return { ok: false, captcha: { q: `${a} + ${b}`, ans, opts, refId } };
-  }
-
-  // 4. Bonus entries from Optional chats
-  let bonus = 0;
-  for (const ec of gw.extra_chats || []) {
-    if (ec.optional && (await isMember(env, user.id, ec.id))) bonus++;
-  }
-
-  entries.push({
-    id: user.id,
-    name: [user.first_name, user.last_name].filter(Boolean).join(" ") || "User",
-    username: user.username || "",
-    bonus,
-  });
-
-  // 5. Credit referrer
-  if (gw.referrals && refId && refId !== user.id) {
-    const refEntry = entries.find((e) => e.id === refId);
-    if (refEntry) refEntry.bonus = (refEntry.bonus || 0) + 1;
-  }
-
-  await saveEntries(env, gw.id, entries);
-
-  // Update live button count on channel post
-  if (gw.message_id) {
-    const botUser = await ensureBotUsername(env, gcfg);
-    await tg(env, "editMessageReplyMarkup", {
-      chat_id: gw.chat_id,
-      message_id: gw.message_id,
-      reply_markup: gwJoinMarkup(gw, entries.length, botUser, false),
-    }).catch(() => {});
-  }
-
-  return { ok: true, count: entries.length, alert: t.entry_ok };
-}
-
-function missingJoinKb(missing, gwId, gcfg, lang, refId = null) {
-  const rows = missing.map((ch) => {
-    const url =
-      ch === gcfg.master_channel && gcfg.master_invite
-        ? gcfg.master_invite
-        : ch.startsWith("@")
-          ? `https://t.me/${ch.slice(1)}`
-          : "";
-    return url ? [{ text: `📢 Join ${ch}`, url, style: "primary" }] : null;
-  }).filter(Boolean);
-  const cbData = refId ? `join:${gwId}:${refId}` : `join:${gwId}`;
-  rows.push([{ text: "✅ Check & Join", callback_data: cbData, style: "success" }]);
-  return { inline_keyboard: rows };
-}
-
-// ============================================================================
-// Message Handler
-// ============================================================================
-async function onMessage(env, msg) {
-  if (msg.chat.type !== "private" || !msg.from?.id) return;
-  const cid = msg.chat.id;
-  const uid = msg.from.id;
-  const txt = (msg.text || "").trim();
-
-  const users = await trackUser(env, uid);
-  const gcfg = await getGlobalCfg(env);
-  if (!gcfg.owner_id) {
-    gcfg.owner_id = uid;
-    await saveGlobalCfg(env, gcfg);
-  }
-  const isOwner = uid === gcfg.owner_id;
-  const botUser = await ensureBotUsername(env, gcfg);
-  const lang = await getUserLang(env, uid);
-  const t = T(lang);
-
-  // Handle native Telegram Chat Picker (request_chat)
-  if (msg.chat_shared) {
-    const s = await getSess(env, uid);
-    if (s) {
-      s.chat_id = String(msg.chat_shared.chat_id);
-      s.step = 2;
-      await saveSess(env, uid, s);
-      await sendTxt(env, cid, `✅ Selected: <code>${esc(s.chat_id)}</code>`, { remove_keyboard: true });
-      return showStep(env, cid, s, gcfg);
-    }
-  }
-
-  // Handle /start deep-links (join_gwId or ref_gwId_refUserId)
-  if (txt.startsWith("/start")) {
-    const param = (txt.split(/\s+/)[1] || "").trim();
-    if (param.startsWith("join_") || param.startsWith("ref_")) {
-      let gwId = "";
-      let refId = null;
-      if (param.startsWith("join_")) {
-        gwId = param.slice(5);
-      } else {
-        const parts = param.slice(4).split("_");
-        gwId = parts[0];
-        refId = Number(parts[1]) || null;
-      }
-      const gw = await getGw(env, gwId);
-      if (!gw) return sendTxt(env, cid, "❌ Giveaway not found.");
-      const res = await checkAndRecordEntry(env, gw, msg.from, gcfg, refId, false);
-      if (res.missing) {
-        return sendTxt(env, cid, res.alert, missingJoinKb(res.missing, gw.id, gcfg, gw.lang, refId));
-      }
-      if (res.captcha) {
-        const gt = T(gw.lang);
-        return sendTxt(env, cid, gt.captcha_prompt(res.captcha.q), {
-          inline_keyboard: [
-            res.captcha.opts.map((v) => ({
-              text: String(v),
-              callback_data: `cap:${gw.id}:${v === res.captcha.ans ? 1 : 0}:${res.captcha.refId || 0}`,
-              style: "primary",
-            })),
-          ],
-        });
-      }
-      if (res.ok) {
-        const gt = T(gw.lang);
-        if (gw.referrals && botUser) {
-          const refLink = `https://t.me/${botUser}?start=ref_${gw.id}_${uid}`;
-          return sendTxt(env, cid, gt.ref_msg(refLink), {
-            inline_keyboard: [
-              [
-                {
-                  text: gt.invite_friends,
-                  url: `https://t.me/share/url?url=${encodeURIComponent(refLink)}`,
-                  style: "primary",
-                },
-              ],
-            ],
-          });
-        }
-        return sendTxt(env, cid, res.alert);
-      }
-      return sendTxt(env, cid, res.alert);
-    }
-
-    return sendTxt(env, cid, t.welcome(msg.from.first_name || "Friend"), mainMenuKb(lang, isOwner));
-  }
-
-  if (txt === t.cancel || txt === "/cancel") {
-    await clearSess(env, uid);
-    await kvDel(env, `gw:adm:${uid}`);
-    return sendTxt(env, cid, t.cancel, { remove_keyboard: true }).then(() =>
-      sendTxt(env, cid, t.welcome(msg.from.first_name || "Friend"), mainMenuKb(lang, isOwner))
-    );
-  }
-
-  if (txt === "/admin" && isOwner) {
-    const activeIds = await getActiveIds(env);
-    return sendTxt(
-      env,
-      cid,
-      `🛠 <b>Owner Global Panel</b>\n👥 Total Users: <b>${users.length}</b>\n🎁 Total Giveaways: <b>${gcfg.total_giveaways || 0}</b>\n🟢 Active: <b>${activeIds.length}</b>\n📢 Master Force-Join: <code>${gcfg.master_channel || "Off"}</code>`,
-      ownerPanelKb(gcfg)
-    );
-  }
-
-  // Owner admin input states
-  const admState = isOwner ? await kvGet(env, `gw:adm:${uid}`, null) : null;
-  if (admState === "SET_MASTER") {
-    const parts = txt.split(/\s+/);
-    const ch = normChat(parts[0]);
-    if (!ch) return sendTxt(env, cid, "⚠️ Invalid channel. Send <code>@username</code> or <code>-100...</code> (or /cancel).");
-    gcfg.master_channel = ch;
-    gcfg.master_invite = parts[1] || "";
-    await saveGlobalCfg(env, gcfg);
-    await kvDel(env, `gw:adm:${uid}`);
-    return sendTxt(env, cid, `✅ Master Force-Join set: <code>${esc(ch)}</code>`, ownerPanelKb(gcfg));
-  }
-  if (admState === "BROADCAST") {
-    await kvDel(env, `gw:adm:${uid}`);
-    let ok = 0;
-    let fail = 0;
-    for (const target of users) {
-      try {
-        await tg(env, "copyMessage", { chat_id: target, from_chat_id: cid, message_id: msg.message_id });
-        ok++;
-      } catch {
-        fail++;
-      }
-    }
-    return sendTxt(env, cid, `📣 <b>Broadcast Done!</b>\n✅ Sent: ${ok}\n❌ Failed: ${fail}`, ownerPanelKb(gcfg));
-  }
-
-  // Active 9-step wizard input handling
-  const s = await getSess(env, uid);
-  if (!s) {
-    return sendTxt(env, cid, t.welcome(msg.from.first_name || "Friend"), mainMenuKb(lang, isOwner));
-  }
-
-  if (s.awaiting_input) {
-    const kind = s.awaiting_input;
-    s.awaiting_input = null;
-    if (kind === "extra_chat") {
-      const ch = normChat(txt);
-      if (!ch) return sendTxt(env, cid, "⚠️ Invalid channel. Send <code>@username</code> or <code>-100...</code>.");
-      s.extra_chats = s.extra_chats || [];
-      if (!s.extra_chats.some((x) => x.id === ch)) s.extra_chats.push({ id: ch, optional: false });
-      s.step = 5;
-    } else if (kind === "name_contains") {
-      s.name_contains = txt.toLowerCase() === "off" ? "" : txt.slice(0, 30);
-      s.step = 6;
-    } else if (kind === "btn_text") {
-      s.btn_text = txt.toLowerCase() === "default" ? "" : txt.slice(0, 30);
-      s.step = 8;
-    } else if (kind === "hosted_by") {
-      s.hosted_by = txt.toLowerCase() === "off" ? "" : txt.slice(0, 60);
-      s.step = 8;
-    } else if (kind === "notes") {
-      s.notes = txt.toLowerCase() === "off" ? "" : txt.slice(0, 200);
-      s.step = 8;
-    }
-    await saveSess(env, uid, s);
-    return showStep(env, cid, s, gcfg);
-  }
-
-  if (s.step === 1) {
-    const ch = normChat(txt);
-    if (!ch) return sendTxt(env, cid, "⚠️ Send a valid <code>@username</code> or <code>-100...</code> ID.");
-    s.chat_id = ch;
-    s.step = 2;
-    await saveSess(env, uid, s);
-    await sendTxt(env, cid, `✅ Target: <code>${esc(ch)}</code>`, { remove_keyboard: true });
-    return showStep(env, cid, s, gcfg);
-  }
-  if (s.step === 2) {
-    if (msg.photo?.length) {
-      s.media_type = "photo";
-      s.media_id = msg.photo[msg.photo.length - 1].file_id;
-      s.prize_text = (msg.caption || "Giveaway").trim();
-    } else if (msg.video) {
-      s.media_type = "video";
-      s.media_id = msg.video.file_id;
-      s.prize_text = (msg.caption || "Giveaway").trim();
-    } else if (txt) {
-      s.media_type = null;
-      s.media_id = null;
-      s.prize_text = txt;
-    } else {
-      return sendTxt(env, cid, "⚠️ Send text, photo, or video.");
-    }
-    s.step = 3;
-    await saveSess(env, uid, s);
-    return showStep(env, cid, s, gcfg);
-  }
-  if (s.step === 3) {
-    const n = parseInt(txt, 10);
-    if (!n || n < 1 || n > 100) return sendTxt(env, cid, "⚠️ Send a number between 1 and 100.");
-    s.winners = n;
-    s.step = 4;
-    await saveSess(env, uid, s);
-    return showStep(env, cid, s, gcfg);
-  }
-  if (s.step === 4) {
-    const sec = parseDuration(txt);
-    if (!sec) return sendTxt(env, cid, "⚠️ Use format like <code>10m</code>, <code>12h</code>, <code>3d</code>.");
-    s.duration_sec = sec;
-    s.step = 5;
-    await saveSess(env, uid, s);
-    return showStep(env, cid, s, gcfg);
-  }
-}
-
-// ============================================================================
-// Callback Handler
-// ============================================================================
-async function onCallback(env, cq) {
-  const data = cq.data || "";
-  const uid = cq.from.id;
-  const cid = cq.message.chat.id;
-  const mid = cq.message.message_id;
-  const gcfg = await getGlobalCfg(env);
-  const isOwner = uid === gcfg.owner_id;
-  const lang = await getUserLang(env, uid);
-  const t = T(lang);
-  const botUser = await ensureBotUsername(env, gcfg);
-
-  if (data === "noop") {
-    return tg(env, "answerCallbackQuery", { callback_query_id: cq.id }).catch(() => {});
-  }
-
-  // Participant In-Post Join or Check Retry
-  if (data.startsWith("join:")) {
-    const parts = data.split(":");
-    const gwId = parts[1];
-    const refId = Number(parts[2]) || null;
-    const gw = await getGw(env, gwId);
-    if (!gw) {
-      return tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: "Not found", show_alert: true }).catch(() => {});
-    }
-    const res = await checkAndRecordEntry(env, gw, cq.from, gcfg, refId, false);
-    await tg(env, "answerCallbackQuery", {
-      callback_query_id: cq.id,
-      text: (res.alert || "").replace(/<[^>]+>/g, "").slice(0, 190),
-      show_alert: true,
-    }).catch(() => {});
-    return;
-  }
-
-  // Captcha Answer
-  if (data.startsWith("cap:")) {
-    const [, gwId, okStr, refStr] = data.split(":");
-    const gw = await getGw(env, gwId);
-    if (!gw) return;
-    if (okStr !== "1") {
-      return tg(env, "answerCallbackQuery", {
-        callback_query_id: cq.id,
-        text: T(gw.lang).captcha_wrong,
-        show_alert: true,
-      }).catch(() => {});
-    }
-    await tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: "✅ Verified!" }).catch(() => {});
-    const res = await checkAndRecordEntry(env, gw, cq.from, gcfg, Number(refStr) || null, true);
-    if (res.ok && gw.referrals && botUser) {
-      const gt = T(gw.lang);
-      const refLink = `https://t.me/${botUser}?start=ref_${gw.id}_${uid}`;
-      return editTxt(env, cid, mid, gt.ref_msg(refLink), {
-        inline_keyboard: [
-          [{ text: gt.invite_friends, url: `https://t.me/share/url?url=${encodeURIComponent(refLink)}`, style: "primary" }],
-        ],
+  if (!ended) {
+    txt += `\n⏳ <b>Ends:</b> ${new Date(gw.endsAt).toUTCString()}`;
+  } else {
+    txt += `\n\n${t.endedMsg}\n${t.winnersTitle}\n`;
+    if (winners.length === 0) txt += t.noParticipants;
+    else {
+      winners.forEach((w, i) => {
+        txt += `${i + 1}. <a href="tg://user?id=${w.id}">${w.name || "User"}</a>\n`;
       });
     }
-    return editTxt(env, cid, mid, res.alert || "✅ Done!");
+  }
+  return txt;
+}
+
+async function isMember(env, chatId, userId) {
+  const r = await tg(env, "getChatMember", { chat_id: chatId, user_id: userId });
+  if (!r.ok) return false;
+  const st = r.result.status;
+  return ["creator", "administrator", "member", "restricted"].includes(st);
+}
+
+async function endGiveaway(env, gwId) {
+  const gw = await getKV(env, `gw:${gwId}`);
+  if (!gw || gw.status === "ended") return null;
+  const parts = await getKV(env, `gw_parts:${gwId}`, {});
+  const entries = Object.values(parts);
+
+  // Weighted random draw (referral/bonus tickets)
+  const pool = [];
+  for (const p of entries) {
+    const tickets = Math.max(1, p.tickets || 1);
+    for (let i = 0; i < tickets; i++) pool.push(p);
   }
 
-  await tg(env, "answerCallbackQuery", { callback_query_id: cq.id }).catch(() => {});
-
-  // Main Menu & Language
-  if (data === "menu:home") {
-    return editTxt(env, cid, mid, t.welcome(cq.from.first_name || "Friend"), mainMenuKb(lang, isOwner));
+  const winners = [];
+  const used = new Set();
+  while (winners.length < gw.winners && used.size < entries.length) {
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    if (!used.has(pick.id)) {
+      used.add(pick.id);
+      winners.push(pick);
+    }
   }
-  if (data === "menu:lang") {
-    return editTxt(env, cid, mid, "🌐 <b>Choose Language / ভাষা নির্বাচন করুন:</b>", {
-      inline_keyboard: [
-        [
-          { text: LANG_NAMES.en, callback_data: "lang:en", style: "primary" },
-          { text: LANG_NAMES.bn, callback_data: "lang:bn", style: "success" },
+
+  gw.status = "ended";
+  gw.winnersList = winners;
+  await setKV(env, `gw:${gwId}`, gw);
+
+  const postText = buildPostText(gw, entries.length, true, winners);
+  if (gw.msgId) {
+    if (gw.mediaType) {
+      await tg(env, "editMessageCaption", {
+        chat_id: gw.chatId,
+        message_id: gw.msgId,
+        caption: postText,
+        parse_mode: "HTML"
+      });
+    } else {
+      await tg(env, "editMessageText", {
+        chat_id: gw.chatId,
+        message_id: gw.msgId,
+        text: postText,
+        parse_mode: "HTML"
+      });
+    }
+  }
+
+  if (gw.notifyWinners && winners.length > 0) {
+    for (const w of winners) {
+      await tg(env, "sendMessage", {
+        chat_id: w.id,
+        text: `🎉 Congratulations! You won the giveaway: <b>${gw.prizeText || gw.id}</b>!`,
+        parse_mode: "HTML"
+      });
+    }
+  }
+  return winners;
+}
+
+async function sendWizardStep(env, chatId, userId, wiz, msgId = null) {
+  const u = await getUser(env, userId);
+  const t = getT(u.lang);
+  let text = "";
+  let kb = [];
+
+  if (wiz.step === 1) {
+    text = t.step1;
+    await tg(env, "sendMessage", {
+      chat_id: chatId,
+      text,
+      parse_mode: "HTML",
+      reply_markup: {
+        keyboard: [
+          [
+            { text: t.btnPickChannel, request_chat: { request_id: 1, chat_is_channel: true } },
+            { text: t.btnPickGroup, request_chat: { request_id: 2, chat_is_channel: false } }
+          ],
+          [{ text: t.btnCancel }]
         ],
-        [
-          { text: LANG_NAMES.hi, callback_data: "lang:hi", style: "primary" },
-          { text: LANG_NAMES.ar, callback_data: "lang:ar", style: "primary" },
-        ],
-      ],
+        resize_keyboard: true,
+        one_time_keyboard: true
+      }
     });
-  }
-  if (data.startsWith("lang:")) {
-    const next = data.slice(5);
-    await setUserLang(env, uid, next);
-    const nt = T(next);
-    return editTxt(env, cid, mid, nt.welcome(cq.from.first_name || "Friend"), mainMenuKb(next, isOwner));
-  }
-  if (data === "menu:new") {
-    let s = await getSess(env, uid);
-    if (!s) s = defaultDraft(uid, lang);
-    s.step = s.chat_id ? Math.max(2, s.step) : 1;
-    await saveSess(env, uid, s);
-    return showStep(env, cid, s, gcfg, s.step === 1 ? null : mid);
-  }
-  if (data === "menu:manage") {
-    const ids = await getUserGwIds(env, uid);
-    if (!ids.length) return editTxt(env, cid, mid, t.no_active, mainMenuKb(lang, isOwner));
-    const rows = [];
-    for (const id of ids.slice(-10).reverse()) {
-      const gw = await getGw(env, id);
-      if (!gw) continue;
-      const stIcon = gw.status === "active" ? "🟢" : "🏁";
-      rows.push([
-        {
-          text: `${stIcon} ${(gw.prize_text || id).slice(0, 26)} (${gw.chat_id})`,
-          callback_data: `mng:v:${gw.id}`,
-          style: gw.status === "active" ? "success" : "primary",
-        },
-      ]);
-    }
-    rows.push([{ text: t.back, callback_data: "menu:home", style: "primary" }]);
-    return editTxt(env, cid, mid, t.manage_title, { inline_keyboard: rows });
-  }
-
-  // Manage Specific Giveaway (Partner Admin)
-  if (data.startsWith("mng:")) {
-    const [, act, id] = data.split(":");
-    const gw = await getGw(env, id);
-    if (!gw || (gw.owner_id !== uid && !isOwner)) return;
-    const entries = await getEntries(env, id);
-    if (act === "v") {
-      const status = gw.status === "active" ? `${t.active_lbl} (${fmtRemaining(gw.ends_at)} left)` : t.ended_lbl;
-      const rows = [];
-      if (gw.status === "active") {
-        rows.push([{ text: t.end_now, callback_data: `mng:end:${id}`, style: "success" }]);
-      } else {
-        rows.push([{ text: t.reroll, callback_data: `mng:reroll:${id}`, style: "primary" }]);
-      }
-      rows.push([
-        { text: t.del_gw, callback_data: `mng:del:${id}`, style: "danger" },
-        { text: t.back, callback_data: "menu:manage", style: "primary" },
-      ]);
-      return editTxt(
-        env,
-        cid,
-        mid,
-        `🎁 <b>${esc(gw.prize_text)}</b>\n📢 <code>${esc(gw.chat_id)}</code>\n📊 ${status}\n👥 ${t.participants}: <b>${entries.length}</b>`,
-        { inline_keyboard: rows }
-      );
-    }
-    if (act === "end") {
-      await finishGiveaway(env, gw, gcfg, false);
-      return editTxt(env, cid, mid, "✅ Giveaway ended & winners announced!", mainMenuKb(lang, isOwner));
-    }
-    if (act === "reroll") {
-      await finishGiveaway(env, gw, gcfg, true);
-      return editTxt(env, cid, mid, "🔄 Rerolled & new winners announced!", mainMenuKb(lang, isOwner));
-    }
-    if (act === "del") {
-      await kvDel(env, `gw:item:${id}`);
-      await saveActiveIds(env, (await getActiveIds(env)).filter((x) => x !== id));
-      await saveUserGwIds(env, gw.owner_id, (await getUserGwIds(env, gw.owner_id)).filter((x) => x !== id));
-      return editTxt(env, cid, mid, "🗑 Giveaway deleted.", mainMenuKb(lang, isOwner));
-    }
-  }
-
-  // Owner Global Panel
-  if (data.startsWith("adm:") && isOwner) {
-    const act = data.slice(4);
-    if (act === "home" || act === "stats") {
-      const users = await kvGet(env, "gw:users", []);
-      const activeIds = await getActiveIds(env);
-      return editTxt(
-        env,
-        cid,
-        mid,
-        `🛠 <b>Owner Global Panel</b>\n👥 Total Users: <b>${users.length}</b>\n🎁 Total Giveaways: <b>${gcfg.total_giveaways || 0}</b>\n🟢 Active: <b>${activeIds.length}</b>\n📢 Master Force-Join: <code>${gcfg.master_channel || "Off"}</code>`,
-        ownerPanelKb(gcfg)
-      );
-    }
-    if (act === "master") {
-      await kvPut(env, `gw:adm:${uid}`, "SET_MASTER");
-      return sendTxt(env, cid, "📢 Send Master Channel <code>@username</code> (or <code>-100... https://t.me/+invite</code>). Send /cancel to stop.");
-    }
-    if (act === "masteroff") {
-      gcfg.master_channel = "";
-      gcfg.master_invite = "";
-      await saveGlobalCfg(env, gcfg);
-      return editTxt(env, cid, mid, "✅ Master Force-Join cleared.", ownerPanelKb(gcfg));
-    }
-    if (act === "bc") {
-      await kvPut(env, `gw:adm:${uid}`, "BROADCAST");
-      return sendTxt(env, cid, "📣 Send the message/photo/video to broadcast to all users (or /cancel).");
-    }
+    return;
+  } else if (wiz.step === 2) {
+    text = t.step2;
+    kb = [[{ text: t.btnSaveDraft, callback_data: "wiz:draft", style: "primary" }, { text: t.btnCancel, callback_data: "wiz:cancel", style: "danger" }]];
+  } else if (wiz.step === 3) {
+    text = t.step3;
+    kb = [
+      [
+        { text: "1", callback_data: "wiz:win:1", style: "primary" },
+        { text: "2", callback_data: "wiz:win:2", style: "primary" },
+        { text: "5", callback_data: "wiz:win:5", style: "primary" }
+      ],
+      [{ text: t.btnBack, callback_data: "wiz:step:2" }, { text: t.btnCancel, callback_data: "wiz:cancel", style: "danger" }]
+    ];
+  } else if (wiz.step === 4) {
+    text = t.step4;
+    kb = [
+      [
+        { text: "1d", callback_data: "wiz:dur:1d", style: "primary" },
+        { text: "3d", callback_data: "wiz:dur:3d", style: "primary" },
+        { text: "7d", callback_data: "wiz:dur:7d", style: "primary" }
+      ],
+      [{ text: t.btnBack, callback_data: "wiz:step:3" }, { text: t.btnCancel, callback_data: "wiz:cancel", style: "danger" }]
+    ];
+  } else if (wiz.step === 5) {
+    const added = (wiz.extraChats || []).map(c => `• ${c.chat} ${c.bonus ? "(+1)" : "(Req)"}`).join("\n") || "None";
+    text = `${t.step5}\n\n<b>Added:</b>\n${added}`;
+    kb = [
+      [{ text: t.btnNext, callback_data: "wiz:step:6", style: "success" }],
+      [{ text: t.btnBack, callback_data: "wiz:step:4" }, { text: t.btnCancel, callback_data: "wiz:cancel", style: "danger" }]
+    ];
+  } else if (wiz.step === 6) {
+    text = t.step6;
+    kb = [
+      [{ text: `Referrals (+1): ${wiz.referrals ? "✅ ON" : "❌ OFF"}`, callback_data: "wiz:tog:referrals", style: wiz.referrals ? "success" : "primary" }],
+      [{ text: `Premium Only: ${wiz.premiumOnly ? "✅ ON" : "❌ OFF"}`, callback_data: "wiz:tog:premiumOnly", style: wiz.premiumOnly ? "success" : "primary" }],
+      [{ text: `Name Filter: ${wiz.nameFilter || "OFF"}`, callback_data: "wiz:ask:nameFilter", style: "primary" }],
+      [{ text: t.btnNext, callback_data: "wiz:step:7", style: "success" }],
+      [{ text: t.btnBack, callback_data: "wiz:step:5" }]
+    ];
+  } else if (wiz.step === 7) {
+    text = t.step7;
+    kb = [
+      [{ text: `${wiz.entryMethod === "post" ? "✅ " : ""}In post (no captcha)`, callback_data: "wiz:ent:post", style: "primary" }],
+      [{ text: `${wiz.entryMethod === "bot" ? "✅ " : ""}In bot (no captcha)`, callback_data: "wiz:ent:bot", style: "primary" }],
+      [{ text: `${wiz.entryMethod === "captcha" ? "✅ " : ""}In bot + Math Captcha`, callback_data: "wiz:ent:captcha", style: "primary" }],
+      [{ text: t.btnBack, callback_data: "wiz:step:6" }]
+    ];
+  } else if (wiz.step === 8) {
+    text = t.step8 + `\n\nPost Lang: <b>${wiz.postLang}</b>\nButton: <b>${wiz.btnLabel || t.btnEnter}</b>\nHosted by: <b>${wiz.hostedBy || "-"}</b>\nNotes: <b>${wiz.notes || "-"}</b>`;
+    kb = [
+      [
+        { text: "EN", callback_data: "wiz:pl:en", style: wiz.postLang === "en" ? "success" : "primary" },
+        { text: "BN", callback_data: "wiz:pl:bn", style: wiz.postLang === "bn" ? "success" : "primary" },
+        { text: "HI", callback_data: "wiz:pl:hi", style: wiz.postLang === "hi" ? "success" : "primary" },
+        { text: "AR", callback_data: "wiz:pl:ar", style: wiz.postLang === "ar" ? "success" : "primary" }
+      ],
+      [{ text: "✏️ Button Label", callback_data: "wiz:ask:btnLabel" }, { text: "🎤 Hosted by", callback_data: "wiz:ask:hostedBy" }],
+      [{ text: "📝 Extra Notes", callback_data: "wiz:ask:notes" }, { text: `🔔 Notify: ${wiz.notifyWinners ? "ON" : "OFF"}`, callback_data: "wiz:tog:notifyWinners" }],
+      [{ text: t.btnNext, callback_data: "wiz:step:9", style: "success" }],
+      [{ text: t.btnBack, callback_data: "wiz:step:7" }]
+    ];
+  } else if (wiz.step === 9) {
+    const preview = buildPostText({ ...wiz, endsAt: Date.now() + (wiz.durationMs || 86400000) }, 0);
+    text = `${t.step9}\n\n${preview}`;
+    kb = [
+      [{ text: t.btnPublish, callback_data: "wiz:publish", style: "success" }],
+      [
+        { text: "Chat", callback_data: "wiz:step:1", style: "primary" },
+        { text: "Prize", callback_data: "wiz:step:2", style: "primary" },
+        { text: "Winners", callback_data: "wiz:step:3", style: "primary" }
+      ],
+      [
+        { text: "Duration", callback_data: "wiz:step:4", style: "primary" },
+        { text: "Chats", callback_data: "wiz:step:5", style: "primary" },
+        { text: "Post", callback_data: "wiz:step:8", style: "primary" }
+      ],
+      [{ text: t.btnSaveDraft, callback_data: "wiz:draft", style: "primary" }, { text: t.btnCancel, callback_data: "wiz:cancel", style: "danger" }]
+    ];
   }
 
-  // 9-Step Wizard Callbacks
-  if (data.startsWith("wiz:")) {
-    const s = await getSess(env, uid);
-    if (!s) return editTxt(env, cid, mid, t.welcome(cq.from.first_name || "Friend"), mainMenuKb(lang, isOwner));
-    const parts = data.split(":");
-    const cmd = parts[1];
+  const payload = { chat_id: chatId, text, parse_mode: "HTML", reply_markup: { inline_keyboard: kb } };
+  if (msgId) {
+    payload.message_id = msgId;
+    await tg(env, "editMessageText", payload);
+  } else {
+    await tg(env, "sendMessage", payload);
+  }
+}
 
-    if (cmd === "cancel") {
-      await clearSess(env, uid);
-      return editTxt(env, cid, mid, t.cancel, mainMenuKb(lang, isOwner));
-    }
-    if (cmd === "saveclose") {
-      await saveSess(env, uid, s);
-      return editTxt(env, cid, mid, t.saved_draft, mainMenuKb(lang, isOwner));
-    }
-    if (cmd === "go") {
-      s.step = Number(parts[2]) || 1;
-      await saveSess(env, uid, s);
-      return showStep(env, cid, s, gcfg, s.step === 1 ? null : mid);
-    }
-    if (cmd === "win") {
-      s.winners = Number(parts[2]) || 1;
-      await saveSess(env, uid, s);
-      return showStep(env, cid, s, gcfg, mid);
-    }
-    if (cmd === "dur") {
-      s.duration_sec = Number(parts[2]) || 86400;
-      await saveSess(env, uid, s);
-      return showStep(env, cid, s, gcfg, mid);
-    }
-    if (cmd === "extog") {
-      const i = Number(parts[2]);
-      if (s.extra_chats?.[i]) s.extra_chats[i].optional = !s.extra_chats[i].optional;
-      await saveSess(env, uid, s);
-      return showStep(env, cid, s, gcfg, mid);
-    }
-    if (cmd === "exdel") {
-      const i = Number(parts[2]);
-      if (s.extra_chats?.[i]) s.extra_chats.splice(i, 1);
-      await saveSess(env, uid, s);
-      return showStep(env, cid, s, gcfg, mid);
-    }
-    if (cmd === "tog") {
-      if (parts[2] === "ref") s.referrals = !s.referrals;
-      if (parts[2] === "prem") s.require_premium = !s.require_premium;
-      if (parts[2] === "notify") s.notify_winners = !s.notify_winners;
-      await saveSess(env, uid, s);
-      return showStep(env, cid, s, gcfg, mid);
-    }
-    if (cmd === "mode") {
-      s.entry_mode = parts[2];
-      await saveSess(env, uid, s);
-      return showStep(env, cid, s, gcfg, mid);
-    }
-    if (cmd === "cyclelang") {
-      s.lang = LANG_ORDER[(LANG_ORDER.indexOf(s.lang) + 1) % LANG_ORDER.length];
-      await saveSess(env, uid, s);
-      return showStep(env, cid, s, gcfg, mid);
-    }
-    if (cmd === "ask") {
-      s.awaiting_input = parts[2];
-      await saveSess(env, uid, s);
-      const prompts = {
-        extra_chat: "📢 Send extra channel/group <code>@username</code> or ID:",
-        name_contains: "🏷 Send required text in user's name (or send <code>off</code>):",
-        btn_text: "🔘 Send custom join button text (or send <code>default</code>):",
-        hosted_by: "👤 Send host name/channel (or send <code>off</code>):",
-        notes: "ℹ️ Send extra notes (or send <code>off</code>):",
-      };
-      return sendTxt(env, cid, prompts[parts[2]] || "Send value:");
-    }
-    if (cmd === "publish") {
-      const gwId = genId();
-      const gw = {
-        ...s,
-        id: gwId,
-        status: "active",
-        created_at: Date.now(),
-        ends_at: Date.now() + (s.duration_sec || 86400) * 1000,
-        message_id: null,
-      };
-      delete gw.step;
-      delete gw.awaiting_input;
+async function handleUpdate(env, update) {
+  const ownerId = String(env.OWNER_ID || "");
 
-      const postHtml = renderGwPost(gw, 0, gcfg, false);
-      const markup = gwJoinMarkup(gw, 0, botUser, false);
-      try {
-        let sent;
-        if (gw.media_type === "photo" && gw.media_id) {
-          sent = await tg(env, "sendPhoto", {
-            chat_id: gw.chat_id,
-            photo: gw.media_id,
-            caption: postHtml,
-            parse_mode: "HTML",
-            reply_markup: markup,
-          });
-        } else if (gw.media_type === "video" && gw.media_id) {
-          sent = await tg(env, "sendVideo", {
-            chat_id: gw.chat_id,
-            video: gw.media_id,
-            caption: postHtml,
-            parse_mode: "HTML",
-            reply_markup: markup,
-          });
-        } else {
-          sent = await tg(env, "sendMessage", {
-            chat_id: gw.chat_id,
-            text: postHtml,
-            parse_mode: "HTML",
-            disable_web_page_preview: true,
-            reply_markup: markup,
-          });
+  if (update.callback_query) {
+    const cq = update.callback_query;
+    const fromId = String(cq.from.id);
+    const chatId = cq.message.chat.id;
+    const msgId = cq.message.message_id;
+    const data = cq.data || "";
+    const u = await getUser(env, fromId);
+    const t = getT(u.lang);
+    const isOwner = fromId === ownerId;
+
+    await tg(env, "answerCallbackQuery", { callback_query_id: cq.id });
+
+    // Language menu
+    if (data === "lang:menu") {
+      await tg(env, "editMessageText", {
+        chat_id: chatId,
+        message_id: msgId,
+        text: "🌐 <b>Select Language / ভাষা নির্বাচন করুন:</b>",
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: "English", callback_data: "lang:set:en", style: "primary" }, { text: "বাংলা", callback_data: "lang:set:bn", style: "primary" }],
+            [{ text: "हिन्दी", callback_data: "lang:set:hi", style: "primary" }, { text: "العربية", callback_data: "lang:set:ar", style: "primary" }],
+            [{ text: t.btnBack, callback_data: "home" }]
+          ]
         }
-        gw.message_id = sent.message_id;
-        await saveGw(env, gw);
-        await saveEntries(env, gwId, []);
+      });
+      return;
+    }
+    if (data.startsWith("lang:set:")) {
+      u.lang = data.split(":")[2];
+      await setKV(env, `user:${fromId}`, u);
+      const nt = getT(u.lang);
+      await tg(env, "editMessageText", {
+        chat_id: chatId,
+        message_id: msgId,
+        text: nt.welcome,
+        parse_mode: "HTML",
+        reply_markup: mainMenu(nt, isOwner)
+      });
+      return;
+    }
 
-        const active = await getActiveIds(env);
-        active.push(gwId);
-        await saveActiveIds(env, active);
+    if (data === "home") {
+      await tg(env, "editMessageText", {
+        chat_id: chatId,
+        message_id: msgId,
+        text: t.welcome,
+        parse_mode: "HTML",
+        reply_markup: mainMenu(t, isOwner)
+      });
+      return;
+    }
 
-        const mine = await getUserGwIds(env, uid);
-        mine.push(gwId);
-        await saveUserGwIds(env, uid, mine);
+    // Wizard
+    if (data === "wiz:start") {
+      const wiz = {
+        step: 1,
+        ownerId: fromId,
+        postLang: u.lang,
+        winners: 1,
+        durationMs: 86400000,
+        extraChats: [],
+        referrals: true,
+        premiumOnly: false,
+        nameFilter: "",
+        entryMethod: "post",
+        notifyWinners: true
+      };
+      await setKV(env, `wiz:${fromId}`, wiz);
+      await sendWizardStep(env, chatId, fromId, wiz);
+      return;
+    }
 
-        gcfg.total_giveaways = (gcfg.total_giveaways || 0) + 1;
-        await saveGlobalCfg(env, gcfg);
-        await clearSess(env, uid);
-
-        return editTxt(env, cid, mid, T(gw.lang).published(gw.chat_id), mainMenuKb(lang, isOwner));
-      } catch (e) {
-        return sendTxt(
-          env,
-          cid,
-          `❌ Publish failed: <code>${esc(e.message)}</code>\n<i>Make sure the bot is Admin in ${esc(gw.chat_id)}!</i>`
-        );
+    const wiz = await getKV(env, `wiz:${fromId}`);
+    if (data.startsWith("wiz:") && wiz) {
+      if (data === "wiz:cancel") {
+        await env.BOT_KV.delete(`wiz:${fromId}`);
+        await tg(env, "sendMessage", { chat_id: chatId, text: t.welcome, parse_mode: "HTML", reply_markup: mainMenu(t, isOwner) });
+        return;
       }
+      if (data === "wiz:draft") {
+        const draftId = `draft_${Date.now()}`;
+        await setKV(env, `gw:${draftId}`, { ...wiz, id: draftId, status: "draft" });
+        const list = await getKV(env, `user_gws:${fromId}`, []);
+        list.push(draftId);
+        await setKV(env, `user_gws:${fromId}`, list);
+        await env.BOT_KV.delete(`wiz:${fromId}`);
+        await tg(env, "sendMessage", { chat_id: chatId, text: t.savedDraft, reply_markup: mainMenu(t, isOwner) });
+        return;
+      }
+      if (data.startsWith("wiz:step:")) {
+        wiz.step = parseInt(data.split(":")[2], 10);
+        wiz.waiting = null;
+        await setKV(env, `wiz:${fromId}`, wiz);
+        await sendWizardStep(env, chatId, fromId, wiz, msgId);
+        return;
+      }
+      if (data.startsWith("wiz:win:")) {
+        wiz.winners = parseInt(data.split(":")[2], 10);
+        wiz.step = 4;
+        await setKV(env, `wiz:${fromId}`, wiz);
+        await sendWizardStep(env, chatId, fromId, wiz, msgId);
+        return;
+      }
+      if (data.startsWith("wiz:dur:")) {
+        wiz.durationMs = parseDuration(data.split(":")[2]);
+        wiz.step = 5;
+        await setKV(env, `wiz:${fromId}`, wiz);
+        await sendWizardStep(env, chatId, fromId, wiz, msgId);
+        return;
+      }
+      if (data.startsWith("wiz:tog:")) {
+        const key = data.split(":")[2];
+        wiz[key] = !wiz[key];
+        await setKV(env, `wiz:${fromId}`, wiz);
+        await sendWizardStep(env, chatId, fromId, wiz, msgId);
+        return;
+      }
+      if (data.startsWith("wiz:ent:")) {
+        wiz.entryMethod = data.split(":")[2];
+        wiz.step = 8;
+        await setKV(env, `wiz:${fromId}`, wiz);
+        await sendWizardStep(env, chatId, fromId, wiz, msgId);
+        return;
+      }
+      if (data.startsWith("wiz:pl:")) {
+        wiz.postLang = data.split(":")[2];
+        await setKV(env, `wiz:${fromId}`, wiz);
+        await sendWizardStep(env, chatId, fromId, wiz, msgId);
+        return;
+      }
+      if (data.startsWith("wiz:ask:")) {
+        wiz.waiting = data.split(":")[2];
+        await setKV(env, `wiz:${fromId}`, wiz);
+        await tg(env, "sendMessage", { chat_id: chatId, text: `Send text for <b>${wiz.waiting}</b>:`, parse_mode: "HTML" });
+        return;
+      }
+      if (data === "wiz:publish") {
+        const gwId = `gw_${Date.now()}`;
+        const gw = {
+          ...wiz,
+          id: gwId,
+          status: "active",
+          createdAt: Date.now(),
+          endsAt: Date.now() + (wiz.durationMs || 86400000)
+        };
+        const btnText = gw.btnLabel || getT(gw.postLang).btnEnter;
+        const me = await tg(env, "getMe");
+        const botUser = me.result?.username || "";
+        const btn = gw.entryMethod === "post"
+          ? { text: `${btnText} (0)`, callback_data: `join:${gwId}`, style: "success" }
+          : { text: `${btnText} (0)`, url: `https://t.me/${botUser}?start=join_${gwId}` };
+
+        const postText = buildPostText(gw, 0);
+        let sent;
+        if (gw.mediaType === "photo") {
+          sent = await tg(env, "sendPhoto", { chat_id: gw.chatId, photo: gw.mediaId, caption: postText, parse_mode: "HTML", reply_markup: { inline_keyboard: [[btn]] } });
+        } else if (gw.mediaType === "video") {
+          sent = await tg(env, "sendVideo", { chat_id: gw.chatId, video: gw.mediaId, caption: postText, parse_mode: "HTML", reply_markup: { inline_keyboard: [[btn]] } });
+        } else {
+          sent = await tg(env, "sendMessage", { chat_id: gw.chatId, text: postText, parse_mode: "HTML", reply_markup: { inline_keyboard: [[btn]] } });
+        }
+        if (!sent.ok) {
+          await tg(env, "sendMessage", { chat_id: chatId, text: `❌ Failed to post in ${gw.chatId}: ${sent.description}` });
+          return;
+        }
+        gw.msgId = sent.result.message_id;
+        await setKV(env, `gw:${gwId}`, gw);
+
+        const active = await getKV(env, "active_gws", []);
+        active.push(gwId);
+        await setKV(env, "active_gws", active);
+
+        const userGws = await getKV(env, `user_gws:${fromId}`, []);
+        userGws.push(gwId);
+        await setKV(env, `user_gws:${fromId}`, userGws);
+
+        const allGws = await getKV(env, "all_gws", []);
+        allGws.push(gwId);
+        await setKV(env, "all_gws", allGws);
+
+        await env.BOT_KV.delete(`wiz:${fromId}`);
+        await tg(env, "sendMessage", { chat_id: chatId, text: t.published, parse_mode: "HTML", reply_markup: mainMenu(t, isOwner) });
+        return;
+      }
+    }
+
+    // Join Giveaway (In-post)
+    if (data.startsWith("join:")) {
+      const gwId = data.split(":")[1];
+      const gw = await getKV(env, `gw:${gwId}`);
+      if (!gw || gw.status !== "active") {
+        await tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: "Giveaway ended!", show_alert: true });
+        return;
+      }
+      // Check Master Force-Join
+      const master = await getKV(env, "master_channel");
+      if (master && master.enabled && master.chatId) {
+        const ok = await isMember(env, master.chatId, fromId);
+        if (!ok) {
+          await tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: `${t.mustJoinMaster} ${master.chatId}`, show_alert: true });
+          return;
+        }
+      }
+      // Check Extra Required Chats
+      for (const c of (gw.extraChats || [])) {
+        if (!c.bonus) {
+          const ok = await isMember(env, c.chat, fromId);
+          if (!ok) {
+            await tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: `${t.mustJoinExtra} ${c.chat}`, show_alert: true });
+            return;
+          }
+        }
+      }
+      if (gw.premiumOnly && !cq.from.is_premium) {
+        await tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: "Telegram Premium required!", show_alert: true });
+        return;
+      }
+      if (gw.nameFilter && !(cq.from.first_name || "").toLowerCase().includes(gw.nameFilter.toLowerCase())) {
+        await tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: `Name must contain: ${gw.nameFilter}`, show_alert: true });
+        return;
+      }
+
+      const parts = await getKV(env, `gw_parts:${gwId}`, {});
+      if (parts[fromId]) {
+        await tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: t.alreadyJoined, show_alert: true });
+        return;
+      }
+      let tickets = 1;
+      for (const c of (gw.extraChats || [])) {
+        if (c.bonus && await isMember(env, c.chat, fromId)) tickets++;
+      }
+      parts[fromId] = { id: fromId, name: cq.from.first_name || "User", tickets };
+      await setKV(env, `gw_parts:${gwId}`, parts);
+
+      const count = Object.keys(parts).length;
+      const btnText = gw.btnLabel || getT(gw.postLang).btnEnter;
+      await tg(env, "editMessageReplyMarkup", {
+        chat_id: gw.chatId,
+        message_id: gw.msgId,
+        reply_markup: { inline_keyboard: [[{ text: `${btnText} (${count})`, callback_data: `join:${gwId}`, style: "success" }]] }
+      });
+      await tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: t.joinedSuccess + tickets, show_alert: true });
+      return;
+    }
+
+    // Manage Giveaways
+    if (data === "mgr:list") {
+      const ids = await getKV(env, `user_gws:${fromId}`, []);
+      if (!ids.length) {
+        await tg(env, "editMessageText", { chat_id: chatId, message_id: msgId, text: t.noGiveaways, reply_markup: { inline_keyboard: [[{ text: t.btnBack, callback_data: "home" }]] } });
+        return;
+      }
+      const rows = [];
+      for (const id of ids.slice(-10)) {
+        const g = await getKV(env, `gw:${id}`);
+        if (g) rows.push([{ text: `${g.status === "active" ? "🟢" : "⚪️"} ${String(g.prizeText || id).slice(0, 25)}`, callback_data: `mgr:view:${id}`, style: "primary" }]);
+      }
+      rows.push([{ text: t.btnBack, callback_data: "home" }]);
+      await tg(env, "editMessageText", { chat_id: chatId, message_id: msgId, text: "📋 <b>Your Giveaways:</b>", parse_mode: "HTML", reply_markup: { inline_keyboard: rows } });
+      return;
+    }
+
+    if (data.startsWith("mgr:view:")) {
+      const id = data.split(":")[2];
+      const g = await getKV(env, `gw:${id}`);
+      if (!g || g.ownerId !== fromId) return;
+      const kb = [];
+      if (g.status === "active") kb.push([{ text: "⏹ End Now", callback_data: `mgr:end:${id}`, style: "danger" }]);
+      if (g.status === "ended") kb.push([{ text: "🔄 Reroll Winners", callback_data: `mgr:reroll:${id}`, style: "primary" }]);
+      kb.push([{ text: "🗑 Delete", callback_data: `mgr:del:${id}`, style: "danger" }]);
+      kb.push([{ text: t.btnBack, callback_data: "mgr:list" }]);
+      await tg(env, "editMessageText", {
+        chat_id: chatId,
+        message_id: msgId,
+        text: `<b>${g.prizeText || id}</b>\nStatus: ${g.status}\nChat: ${g.chatId}`,
+        parse_mode: "HTML",
+        reply_markup: { inline_keyboard: kb }
+      });
+      return;
+    }
+    if (data.startsWith("mgr:end:")) {
+      const id = data.split(":")[2];
+      await endGiveaway(env, id);
+      await tg(env, "sendMessage", { chat_id: chatId, text: "✅ Giveaway ended & winners announced!" });
+      return;
+    }
+    if (data.startsWith("mgr:reroll:")) {
+      const id = data.split(":")[2];
+      const g = await getKV(env, `gw:${id}`);
+      if (g) { g.status = "active"; await setKV(env, `gw:${id}`, g); await endGiveaway(env, id); }
+      await tg(env, "sendMessage", { chat_id: chatId, text: "🔄 Winners rerolled!" });
+      return;
+    }
+    if (data.startsWith("mgr:del:")) {
+      const id = data.split(":")[2];
+      await env.BOT_KV.delete(`gw:${id}`);
+      const list = (await getKV(env, `user_gws:${fromId}`, [])).filter(x => x !== id);
+      await setKV(env, `user_gws:${fromId}`, list);
+      await tg(env, "sendMessage", { chat_id: chatId, text: "🗑 Deleted!", reply_markup: mainMenu(t, isOwner) });
+      return;
+    }
+
+    // Owner Admin Panel
+    if (data === "adm:panel" && isOwner) {
+      const users = (await getKV(env, "all_users", [])).length;
+      const total = (await getKV(env, "all_gws", [])).length;
+      const active = (await getKV(env, "active_gws", [])).length;
+      const master = await getKV(env, "master_channel", { enabled: false, chatId: "" });
+      const text = t.adminPanel
+        .replace("{users}", users)
+        .replace("{total}", total)
+        .replace("{active}", active)
+        .replace("{master}", master.enabled ? master.chatId : "OFF");
+      await tg(env, "editMessageText", {
+        chat_id: chatId,
+        message_id: msgId,
+        text,
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: "🔒 Set Master Channel", callback_data: "adm:setmaster", style: "primary" }],
+            [{ text: `Toggle Master: ${master.enabled ? "ON" : "OFF"}`, callback_data: "adm:togmaster", style: master.enabled ? "success" : "danger" }],
+            [{ text: "📢 Broadcast", callback_data: "adm:broadcast", style: "primary" }],
+            [{ text: t.btnBack, callback_data: "home" }]
+          ]
+        }
+      });
+      return;
+    }
+    if (data === "adm:togmaster" && isOwner) {
+      const master = await getKV(env, "master_channel", { enabled: false, chatId: "" });
+      master.enabled = !master.enabled;
+      await setKV(env, "master_channel", master);
+      await tg(env, "sendMessage", { chat_id: chatId, text: `Master Force-Join is now: ${master.enabled ? "ON" : "OFF"}` });
+      return;
+    }
+    if (data === "adm:setmaster" && isOwner) {
+      await setKV(env, `adm_state:${fromId}`, "setmaster");
+      await tg(env, "sendMessage", { chat_id: chatId, text: "Send Master Channel @username or -100... ID:" });
+      return;
+    }
+    if (data === "adm:broadcast" && isOwner) {
+      await setKV(env, `adm_state:${fromId}`, "broadcast");
+      await tg(env, "sendMessage", { chat_id: chatId, text: "Send the broadcast message text:" });
+      return;
+    }
+    return;
+  }
+
+  // Handle Messages
+  const msg = update.message;
+  if (!msg) return;
+  const fromId = String(msg.from.id);
+  const chatId = msg.chat.id;
+  const text = (msg.text || "").trim();
+  const u = await getUser(env, fromId);
+  const t = getT(u.lang);
+  const isOwner = fromId === ownerId;
+
+  // Owner states
+  const admState = await getKV(env, `adm_state:${fromId}`);
+  if (isOwner && admState && text) {
+    await env.BOT_KV.delete(`adm_state:${fromId}`);
+    if (admState === "setmaster") {
+      await setKV(env, "master_channel", { enabled: true, chatId: text });
+      await tg(env, "sendMessage", { chat_id: chatId, text: `✅ Master Channel set to: ${text}` });
+      return;
+    }
+    if (admState === "broadcast") {
+      const users = await getKV(env, "all_users", []);
+      let sent = 0;
+      for (const uid of users) {
+        const r = await tg(env, "sendMessage", { chat_id: uid, text });
+        if (r.ok) sent++;
+      }
+      await tg(env, "sendMessage", { chat_id: chatId, text: `✅ Broadcast sent to ${sent}/${users.length} users.` });
+      return;
+    }
+  }
+
+  // Captcha reply
+  const cap = await getKV(env, `cap:${fromId}`);
+  if (cap && text) {
+    if (parseInt(text, 10) === cap.ans) {
+      await env.BOT_KV.delete(`cap:${fromId}`);
+      const parts = await getKV(env, `gw_parts:${cap.gwId}`, {});
+      parts[fromId] = { id: fromId, name: msg.from.first_name || "User", tickets: cap.tickets || 1 };
+      await setKV(env, `gw_parts:${cap.gwId}`, parts);
+      await tg(env, "sendMessage", { chat_id: chatId, text: t.joinedSuccess + (cap.tickets || 1) });
+    } else {
+      await tg(env, "sendMessage", { chat_id: chatId, text: t.captchaWrong });
+    }
+    return;
+  }
+
+  // Commands
+  if (text.startsWith("/start")) {
+    const param = text.split(" ")[1] || "";
+    if (param.startsWith("join_")) {
+      const gwId = param.replace("join_", "");
+      const gw = await getKV(env, `gw:${gwId}`);
+      if (!gw || gw.status !== "active") {
+        await tg(env, "sendMessage", { chat_id: chatId, text: "Giveaway ended!" });
+        return;
+      }
+      if (gw.entryMethod === "captcha") {
+        const a = Math.floor(Math.random() * 10) + 1;
+        const b = Math.floor(Math.random() * 10) + 1;
+        await setKV(env, `cap:${fromId}`, { gwId, ans: a + b, tickets: 1 });
+        await tg(env, "sendMessage", { chat_id: chatId, text: t.captchaPrompt.replace("{q}", `${a} + ${b}`), parse_mode: "HTML" });
+        return;
+      } else {
+        const parts = await getKV(env, `gw_parts:${gwId}`, {});
+        parts[fromId] = { id: fromId, name: msg.from.first_name || "User", tickets: 1 };
+        await setKV(env, `gw_parts:${gwId}`, parts);
+        await tg(env, "sendMessage", { chat_id: chatId, text: t.joinedSuccess + 1 });
+        return;
+      }
+    }
+    await tg(env, "sendMessage", { chat_id: chatId, text: t.welcome, parse_mode: "HTML", reply_markup: mainMenu(t, isOwner) });
+    return;
+  }
+
+  if (text === "/admin" && isOwner) {
+    const users = (await getKV(env, "all_users", [])).length;
+    const total = (await getKV(env, "all_gws", [])).length;
+    const active = (await getKV(env, "active_gws", [])).length;
+    const master = await getKV(env, "master_channel", { enabled: false, chatId: "" });
+    const txt = t.adminPanel.replace("{users}", users).replace("{total}", total).replace("{active}", active).replace("{master}", master.enabled ? master.chatId : "OFF");
+    await tg(env, "sendMessage", { chat_id: chatId, text: txt, parse_mode: "HTML", reply_markup: { inline_keyboard: [[{ text: "Open Panel", callback_data: "adm:panel", style: "primary" }]] } });
+    return;
+  }
+
+  if (text === t.btnCancel) {
+    await env.BOT_KV.delete(`wiz:${fromId}`);
+    await tg(env, "sendMessage", { chat_id: chatId, text: t.welcome, parse_mode: "HTML", reply_markup: { remove_keyboard: true } });
+    return;
+  }
+
+  // Active Wizard Text/Media Input
+  const wiz = await getKV(env, `wiz:${fromId}`);
+  if (wiz) {
+    if (wiz.waiting) {
+      wiz[wiz.waiting] = text;
+      wiz.waiting = null;
+      await setKV(env, `wiz:${fromId}`, wiz);
+      await sendWizardStep(env, chatId, fromId, wiz);
+      return;
+    }
+    if (wiz.step === 1) {
+      if (msg.chat_shared) {
+        wiz.chatId = msg.chat_shared.chat_id;
+        wiz.step = 2;
+        await setKV(env, `wiz:${fromId}`, wiz);
+        await tg(env, "sendMessage", { chat_id: chatId, text: `✅ Selected: <code>${wiz.chatId}</code>`, parse_mode: "HTML", reply_markup: { remove_keyboard: true } });
+        await sendWizardStep(env, chatId, fromId, wiz);
+        return;
+      }
+      if (text.startsWith("@") || text.startsWith("-100")) {
+        wiz.chatId = text;
+        wiz.step = 2;
+        await setKV(env, `wiz:${fromId}`, wiz);
+        await tg(env, "sendMessage", { chat_id: chatId, text: `✅ Selected: <code>${wiz.chatId}</code>`, parse_mode: "HTML", reply_markup: { remove_keyboard: true } });
+        await sendWizardStep(env, chatId, fromId, wiz);
+        return;
+      }
+    }
+    if (wiz.step === 2) {
+      if (msg.photo) {
+        wiz.mediaType = "photo";
+        wiz.mediaId = msg.photo[msg.photo.length - 1].file_id;
+        wiz.prizeText = msg.caption || "";
+      } else if (msg.video) {
+        wiz.mediaType = "video";
+        wiz.mediaId = msg.video.file_id;
+        wiz.prizeText = msg.caption || "";
+      } else {
+        wiz.prizeText = text;
+      }
+      wiz.step = 3;
+      await setKV(env, `wiz:${fromId}`, wiz);
+      await sendWizardStep(env, chatId, fromId, wiz);
+      return;
+    }
+    if (wiz.step === 3 && /^\d+$/.test(text)) {
+      wiz.winners = Math.max(1, parseInt(text, 10));
+      wiz.step = 4;
+      await setKV(env, `wiz:${fromId}`, wiz);
+      await sendWizardStep(env, chatId, fromId, wiz);
+      return;
+    }
+    if (wiz.step === 4) {
+      const ms = parseDuration(text);
+      if (ms) {
+        wiz.durationMs = ms;
+        wiz.step = 5;
+        await setKV(env, `wiz:${fromId}`, wiz);
+        await sendWizardStep(env, chatId, fromId, wiz);
+        return;
+      }
+    }
+    if (wiz.step === 5 && text && text !== "/skip") {
+      const parts = text.split(/\s+/);
+      const chat = parts[0];
+      const bonus = parts[1]?.toLowerCase() === "bonus";
+      wiz.extraChats = wiz.extraChats || [];
+      wiz.extraChats.push({ chat, bonus });
+      await setKV(env, `wiz:${fromId}`, wiz);
+      await sendWizardStep(env, chatId, fromId, wiz);
+      return;
     }
   }
 }
 
-// ============================================================================
-// Worker Entrypoint (HTTP + Cron Auto-Winner)
-// ============================================================================
 export default {
-  async fetch(req, env, ctx) {
-    const url = new URL(req.url);
-
-    if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/health")) {
-      return new Response("OK - Multi-Channel Giveaway Bot Running!");
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (url.pathname === "/setup") {
+      const webhookUrl = `${url.origin}/webhook`;
+      const r = await tg(env, "setWebhook", { url: webhookUrl });
+      return new Response(JSON.stringify(r, null, 2), { headers: { "Content-Type": "application/json" } });
     }
-
-    if (req.method === "GET" && url.pathname === "/setup") {
-      if (!env.BOT_TOKEN) return new Response("Error: BOT_TOKEN missing", { status: 500 });
-      try {
-        await tg(env, "setWebhook", { url: `${url.origin}/webhook`, drop_pending_updates: true });
-        return new Response(`✅ Success!\nWebhook: ${url.origin}/webhook\n\nOpen Telegram and send /start to your bot!`);
-      } catch (e) {
-        return new Response(`❌ ${e.message}`, { status: 500 });
-      }
-    }
-
-    if (req.method === "POST" && url.pathname === "/webhook") {
-      try {
-        const u = await req.json();
-        if (u.message) ctx.waitUntil(onMessage(env, u.message));
-        else if (u.callback_query) ctx.waitUntil(onCallback(env, u.callback_query));
-      } catch (e) {
-        console.error(e);
-      }
+    if (url.pathname === "/webhook" && request.method === "POST") {
+      const update = await request.json();
+      ctx.waitUntil(handleUpdate(env, update));
       return new Response("OK");
     }
-
-    return new Response("Not Found", { status: 404 });
+    return new Response("Giveaway Bot Pro is running!");
   },
 
-  async scheduled(_event, env, _ctx) {
-    const active = await getActiveIds(env);
-    if (!active.length) return;
-    const gcfg = await getGlobalCfg(env);
+  async scheduled(event, env, ctx) {
+    const active = await getKV(env, "active_gws", []);
     const now = Date.now();
+    const stillActive = [];
     for (const id of active) {
-      const gw = await getGw(env, id);
-      if (!gw || gw.status !== "active") {
-        await saveActiveIds(env, (await getActiveIds(env)).filter((x) => x !== id));
-        continue;
-      }
-      if (now >= gw.ends_at) {
-        await finishGiveaway(env, gw, gcfg, false).catch((e) => console.error(e));
+      const gw = await getKV(env, `gw:${id}`);
+      if (!gw || gw.status !== "active") continue;
+      if (now >= gw.endsAt) {
+        await endGiveaway(env, id);
+      } else {
+        stillActive.push(id);
       }
     }
-  },
+    await setKV(env, "active_gws", stillActive);
+  }
 };
-```
