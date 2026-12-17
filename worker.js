@@ -1,11 +1,10 @@
 // Multi-Channel Giveaway Bot Pro (Cloudflare Workers + KV + Cron)
-// Features: 4 Languages (en, bn, hi, ar), 9-Step Wizard, Colored Buttons,
-// Master Force-Join, Math Captcha, Referral Bonus, Partner Manage, Owner /admin, Auto-Winner Cron
+// Upgraded Pro Design: Blockquote Post Layout, Clean Dividers, Colored Buttons (No Premium Needed)
 
 const I18N = {
   en: {
     langName: "English",
-    welcome: "🎉 <b>Welcome to Multi-Channel Giveaway Bot Pro!</b>\n\nCreate professional giveaways with Force-Join, Referrals, Math Captcha & Auto-Winners.",
+    welcome: "🎉 <b>Welcome to Multi-Channel Giveaway Bot Pro!</b>\n<blockquote>Create professional giveaways with Force-Join, Referrals, Math Captcha & Auto-Winners.</blockquote>",
     btnCreate: "➕ Create Giveaway",
     btnManage: "📋 Manage Giveaways",
     btnLang: "🌐 Language",
@@ -34,18 +33,18 @@ const I18N = {
     alreadyJoined: "ℹ️ You are already in this giveaway!",
     captchaPrompt: "🧮 Solve this captcha to enter:\n<b>{q} = ?</b>\nReply with the number.",
     captchaWrong: "❌ Wrong answer. Please try again!",
-    endedMsg: "🏁 <b>Giveaway Ended!</b>",
+    endedMsg: "🏁 <b>GIVEAWAY ENDED</b>",
     winnersTitle: "🏆 <b>Winner(s):</b>",
     noParticipants: "No participants joined this giveaway.",
     noGiveaways: "You have no active or past giveaways yet.",
-    adminPanel: "👑 <b>Owner Global Panel</b>\n\n👥 Total Users: {users}\n🎁 Total Giveaways: {total}\n🟢 Active Giveaways: {active}\n🔒 Master Force-Join: {master}",
+    adminPanel: "👑 <b>Owner Global Panel</b>\n<blockquote>👥 Total Users: <b>{users}</b>\n🎁 Total Giveaways: <b>{total}</b>\n🟢 Active Giveaways: <b>{active}</b>\n🔒 Master Force-Join: <b>{master}</b></blockquote>",
     savedDraft: "💾 Draft saved! You can resume anytime from Manage Giveaways.",
     published: "✅ <b>Giveaway Published Successfully!</b>",
     invalidInput: "⚠️ Invalid input. Please try again."
   },
   bn: {
     langName: "বাংলা",
-    welcome: "🎉 <b>Multi-Channel Giveaway Bot Pro-তে স্বাগতম!</b>\n\nForce-Join, রেফারেল বোনাস, ম্যাথ ক্যাপচা ও অটো-উইনারসহ প্রফেশনাল গিভঅ্যাওয়ে তৈরি করুন।",
+    welcome: "🎉 <b>Multi-Channel Giveaway Bot Pro-তে স্বাগতম!</b>\n<blockquote>Force-Join, রেফারেল বোনাস, ম্যাথ ক্যাপচা ও অটো-উইনারসহ প্রফেশনাল গিভঅ্যাওয়ে তৈরি করুন।</blockquote>",
     btnCreate: "➕ নতুন গিভঅ্যাওয়ে",
     btnManage: "📋 গিভঅ্যাওয়ে ম্যানেজ",
     btnLang: "🌐 ভাষা (Language)",
@@ -74,18 +73,18 @@ const I18N = {
     alreadyJoined: "ℹ️ আপনি ইতিমধ্যেই অংশ নিয়েছেন!",
     captchaPrompt: "🧮 অংশ নিতে এই অঙ্কটির উত্তর দিন:\n<b>{q} = ?</b>",
     captchaWrong: "❌ ভুল উত্তর! আবার চেষ্টা করুন।",
-    endedMsg: "🏁 <b>গিভঅ্যাওয়ে শেষ হয়েছে!</b>",
+    endedMsg: "🏁 <b>গিভঅ্যাওয়ে শেষ হয়েছে</b>",
     winnersTitle: "🏆 <b>বিজয়ী:</b>",
     noParticipants: "এই গিভঅ্যাওয়েতে কেউ অংশ নেয়নি।",
     noGiveaways: "আপনার এখনো কোনো গিভঅ্যাওয়ে নেই।",
-    adminPanel: "👑 <b>ওনার গ্লোবাল প্যানেল</b>\n\n👥 মোট ইউজার: {users}\n🎁 মোট গিভঅ্যাওয়ে: {total}\n🟢 চালু গিভঅ্যাওয়ে: {active}\n🔒 মাস্টার চ্যানেল: {master}",
+    adminPanel: "👑 <b>ওনার গ্লোবাল প্যানেল</b>\n<blockquote>👥 মোট ইউজার: <b>{users}</b>\n🎁 মোট গিভঅ্যাওয়ে: <b>{total}</b>\n🟢 চালু গিভঅ্যাওয়ে: <b>{active}</b>\n🔒 মাস্টার চ্যানেল: <b>{master}</b></blockquote>",
     savedDraft: "💾 ড্রাফট সেভ হয়েছে! Manage থেকে পরে আবার চালু করতে পারবেন।",
     published: "✅ <b>গিভঅ্যাওয়ে সফলভাবে পাবলিশ হয়েছে!</b>",
     invalidInput: "⚠️ সঠিক তথ্য দিন, আবার চেষ্টা করুন।"
   },
   hi: {
     langName: "हिन्दी",
-    welcome: "🎉 <b>Multi-Channel Giveaway Bot Pro में आपका स्वागत है!</b>\n\nForce-Join, रेफ़रल बोनस, मैथ कैप्चा और ऑटो-विनर के साथ गिवअवे बनाएं।",
+    welcome: "🎉 <b>Multi-Channel Giveaway Bot Pro में आपका स्वागत है!</b>\n<blockquote>Force-Join, रेफ़रल बोनस, मैथ कैप्चा और ऑटो-विनर के साथ गिवअवे बनाएं।</blockquote>",
     btnCreate: "➕ नया गिवअवे",
     btnManage: "📋 गिवअवे मैनेज करें",
     btnLang: "🌐 भाषा",
@@ -114,18 +113,18 @@ const I18N = {
     alreadyJoined: "ℹ️ आप पहले से शामिल हैं!",
     captchaPrompt: "🧮 कैप्चा हल करें:\n<b>{q} = ?</b>",
     captchaWrong: "❌ गलत उत्तर। पुनः प्रयास करें!",
-    endedMsg: "🏁 <b>गिवअवे समाप्त!</b>",
+    endedMsg: "🏁 <b>गिवअवे समाप्त</b>",
     winnersTitle: "🏆 <b>विजेता:</b>",
     noParticipants: "कोई प्रतिभागी शामिल नहीं हुआ।",
     noGiveaways: "अभी कोई गिवअवे नहीं है।",
-    adminPanel: "👑 <b>ओनर ग्लोबल पैनल</b>\n\n👥 कुल यूज़र: {users}\n🎁 कुल गिवअवे: {total}\n🟢 सक्रिय: {active}\n🔒 मास्टर चैनल: {master}",
+    adminPanel: "👑 <b>ओनर ग्लोबल पैनल</b>\n<blockquote>👥 कुल यूज़र: <b>{users}</b>\n🎁 कुल गिवअवे: <b>{total}</b>\n🟢 सक्रिय: <b>{active}</b>\n🔒 मास्टर चैनल: <b>{master}</b></blockquote>",
     savedDraft: "💾 ड्राफ्ट सेव हो गया!",
     published: "✅ <b>गिवअवे पब्लिश हो गया!</b>",
     invalidInput: "⚠️ अमान्य इनपुट।"
   },
   ar: {
     langName: "العربية",
-    welcome: "🎉 <b>مرحبًا بك في Multi-Channel Giveaway Bot Pro!</b>\n\nأنشئ مسابقات احترافية مع الاشتراك الإجباري، الإحالات، الكابتشا، واختيار الفائزين تلقائيًا.",
+    welcome: "🎉 <b>مرحبًا بك في Multi-Channel Giveaway Bot Pro!</b>\n<blockquote>أنشئ مسابقات احترافية مع الاشتراك الإجباري، الإحالات، الكابتشا، واختيار الفائزين تلقائيًا.</blockquote>",
     btnCreate: "➕ إنشاء مسابقة",
     btnManage: "📋 إدارة المسابقات",
     btnLang: "🌐 اللغة",
@@ -154,11 +153,11 @@ const I18N = {
     alreadyJoined: "ℹ️ أنت مشترك بالفعل!",
     captchaPrompt: "🧮 حل المسألة للدخول:\n<b>{q} = ?</b>",
     captchaWrong: "❌ إجابة خاطئة، حاول مجددًا!",
-    endedMsg: "🏁 <b>انتهت المسابقة!</b>",
+    endedMsg: "🏁 <b>انتهت المسابقة</b>",
     winnersTitle: "🏆 <b>الفائزون:</b>",
     noParticipants: "لا يوجد مشاركون.",
     noGiveaways: "لا توجد مسابقات بعد.",
-    adminPanel: "👑 <b>لوحة المالك</b>\n\n👥 المستخدمون: {users}\n🎁 المسابقات: {total}\n🟢 النشطة: {active}\n🔒 القناة الرئيسية: {master}",
+    adminPanel: "👑 <b>لوحة المالك</b>\n<blockquote>👥 المستخدمون: <b>{users}</b>\n🎁 المسابقات: <b>{total}</b>\n🟢 النشطة: <b>{active}</b>\n🔒 القناة الرئيسية: <b>{master}</b></blockquote>",
     savedDraft: "💾 تم حفظ المسودة!",
     published: "✅ <b>تم نشر المسابقة بنجاح!</b>",
     invalidInput: "⚠️ إدخال غير صالح."
@@ -198,14 +197,6 @@ function parseDuration(str) {
   return null;
 }
 
-function formatDuration(ms) {
-  const mins = Math.round(ms / 60000);
-  if (mins < 60) return `${mins}m`;
-  const hrs = Math.round(mins / 60);
-  if (hrs < 48) return `${hrs}h`;
-  return `${Math.round(hrs / 24)}d`;
-}
-
 async function getUser(env, id) {
   let u = await getKV(env, `user:${id}`);
   if (!u) {
@@ -234,32 +225,44 @@ function mainMenu(t, isOwner) {
   return { inline_keyboard: rows };
 }
 
+// Upgraded Pro Post Design with Blockquotes & Clean Formatting
 function buildPostText(gw, count = 0, ended = false, winners = []) {
   const t = getT(gw.postLang || "en");
-  let txt = `🎁 <b>GIVEAWAY</b>\n\n`;
-  if (gw.prizeText) txt += `${gw.prizeText}\n\n`;
-  txt += `🏆 <b>Winners:</b> ${gw.winners}\n`;
-  txt += `👥 <b>Participants:</b> ${count}\n`;
+  let txt = `🎁 <b>✨ GIVEAWAY ✨</b>\n`;
+  txt += `━━━━━━━━━━━━━━━━━━\n`;
+  if (gw.prizeText) {
+    txt += `<blockquote><b>${gw.prizeText}</b></blockquote>\n\n`;
+  }
+  txt += `🏆 <b>Winners:</b> <code>${gw.winners}</code>\n`;
+  txt += `👥 <b>Participants:</b> <code>${count}</code>\n`;
   if (gw.hostedBy) txt += `🎤 <b>Hosted by:</b> ${gw.hostedBy}\n`;
-  if (gw.notes) txt += `📝 ${gw.notes}\n`;
-  if (gw.premiumOnly) txt += `⭐️ <i>Telegram Premium Only</i>\n`;
-  if (gw.nameFilter) txt += `🔤 <i>Name must contain:</i> <code>${gw.nameFilter}</code>\n`;
-  if (gw.referrals) txt += `🔗 <i>Refer friends for +1 bonus ticket!</i>\n`;
+  if (gw.notes) txt += `📝 <i>${gw.notes}</i>\n`;
+
+  const rules = [];
+  if (gw.premiumOnly) rules.push(`⭐️ Telegram Premium Only`);
+  if (gw.nameFilter) rules.push(`🔤 Name must contain: <code>${gw.nameFilter}</code>`);
+  if (gw.referrals) rules.push(`🔗 Refer friends for +1 bonus ticket!`);
+  if (rules.length) {
+    txt += `\n📌 <b>Rules & Bonus:</b>\n<blockquote>${rules.join("\n")}</blockquote>\n`;
+  }
+
   if (gw.extraChats && gw.extraChats.length) {
-    txt += `\n📌 <b>Channels:</b>\n`;
+    txt += `\n📢 <b>Required Channels:</b>\n`;
     for (const c of gw.extraChats) {
-      txt += `• ${c.chat} ${c.bonus ? "(Optional +1 bonus)" : "(Required)"}\n`;
+      txt += `• ${c.chat} ${c.bonus ? "<i>(Optional +1)</i>" : "<b>(Required)</b>"}\n`;
     }
   }
+
+  txt += `━━━━━━━━━━━━━━━━━━\n`;
   if (!ended) {
-    txt += `\n⏳ <b>Ends:</b> ${new Date(gw.endsAt).toUTCString()}`;
+    txt += `⏳ <b>Ends:</b> <code>${new Date(gw.endsAt).toUTCString()}</code>`;
   } else {
-    txt += `\n\n${t.endedMsg}\n${t.winnersTitle}\n`;
-    if (winners.length === 0) txt += t.noParticipants;
-    else {
-      winners.forEach((w, i) => {
-        txt += `${i + 1}. <a href="tg://user?id=${w.id}">${w.name || "User"}</a>\n`;
-      });
+    txt += `${t.endedMsg}\n\n${t.winnersTitle}\n`;
+    if (winners.length === 0) {
+      txt += `<blockquote>${t.noParticipants}</blockquote>`;
+    } else {
+      const list = winners.map((w, i) => `🥇 ${i + 1}. <a href="tg://user?id=${w.id}">${w.name || "User"}</a>`).join("\n");
+      txt += `<blockquote>${list}</blockquote>`;
     }
   }
   return txt;
@@ -278,7 +281,6 @@ async function endGiveaway(env, gwId) {
   const parts = await getKV(env, `gw_parts:${gwId}`, {});
   const entries = Object.values(parts);
 
-  // Weighted random draw (referral/bonus tickets)
   const pool = [];
   for (const p of entries) {
     const tickets = Math.max(1, p.tickets || 1);
@@ -322,7 +324,7 @@ async function endGiveaway(env, gwId) {
     for (const w of winners) {
       await tg(env, "sendMessage", {
         chat_id: w.id,
-        text: `🎉 Congratulations! You won the giveaway: <b>${gw.prizeText || gw.id}</b>!`,
+        text: `🎉 <b>Congratulations!</b>\n<blockquote>You won the giveaway: <b>${gw.prizeText || gw.id}</b>!</blockquote>`,
         parse_mode: "HTML"
       });
     }
@@ -380,7 +382,7 @@ async function sendWizardStep(env, chatId, userId, wiz, msgId = null) {
     ];
   } else if (wiz.step === 5) {
     const added = (wiz.extraChats || []).map(c => `• ${c.chat} ${c.bonus ? "(+1)" : "(Req)"}`).join("\n") || "None";
-    text = `${t.step5}\n\n<b>Added:</b>\n${added}`;
+    text = `${t.step5}\n\n<blockquote><b>Added:</b>\n${added}</blockquote>`;
     kb = [
       [{ text: t.btnNext, callback_data: "wiz:step:6", style: "success" }],
       [{ text: t.btnBack, callback_data: "wiz:step:4" }, { text: t.btnCancel, callback_data: "wiz:cancel", style: "danger" }]
@@ -397,13 +399,13 @@ async function sendWizardStep(env, chatId, userId, wiz, msgId = null) {
   } else if (wiz.step === 7) {
     text = t.step7;
     kb = [
-      [{ text: `${wiz.entryMethod === "post" ? "✅ " : ""}In post (no captcha)`, callback_data: "wiz:ent:post", style: "primary" }],
-      [{ text: `${wiz.entryMethod === "bot" ? "✅ " : ""}In bot (no captcha)`, callback_data: "wiz:ent:bot", style: "primary" }],
-      [{ text: `${wiz.entryMethod === "captcha" ? "✅ " : ""}In bot + Math Captcha`, callback_data: "wiz:ent:captcha", style: "primary" }],
+      [{ text: `${wiz.entryMethod === "post" ? "✅ " : ""}In post (no captcha)`, callback_data: "wiz:ent:post", style: wiz.entryMethod === "post" ? "success" : "primary" }],
+      [{ text: `${wiz.entryMethod === "bot" ? "✅ " : ""}In bot (no captcha)`, callback_data: "wiz:ent:bot", style: wiz.entryMethod === "bot" ? "success" : "primary" }],
+      [{ text: `${wiz.entryMethod === "captcha" ? "✅ " : ""}In bot + Math Captcha`, callback_data: "wiz:ent:captcha", style: wiz.entryMethod === "captcha" ? "success" : "primary" }],
       [{ text: t.btnBack, callback_data: "wiz:step:6" }]
     ];
   } else if (wiz.step === 8) {
-    text = t.step8 + `\n\nPost Lang: <b>${wiz.postLang}</b>\nButton: <b>${wiz.btnLabel || t.btnEnter}</b>\nHosted by: <b>${wiz.hostedBy || "-"}</b>\nNotes: <b>${wiz.notes || "-"}</b>`;
+    text = t.step8 + `\n\n<blockquote>Post Lang: <b>${wiz.postLang}</b>\nButton: <b>${wiz.btnLabel || t.btnEnter}</b>\nHosted by: <b>${wiz.hostedBy || "-"}</b>\nNotes: <b>${wiz.notes || "-"}</b></blockquote>`;
     kb = [
       [
         { text: "EN", callback_data: "wiz:pl:en", style: wiz.postLang === "en" ? "success" : "primary" },
@@ -411,8 +413,8 @@ async function sendWizardStep(env, chatId, userId, wiz, msgId = null) {
         { text: "HI", callback_data: "wiz:pl:hi", style: wiz.postLang === "hi" ? "success" : "primary" },
         { text: "AR", callback_data: "wiz:pl:ar", style: wiz.postLang === "ar" ? "success" : "primary" }
       ],
-      [{ text: "✏️ Button Label", callback_data: "wiz:ask:btnLabel" }, { text: "🎤 Hosted by", callback_data: "wiz:ask:hostedBy" }],
-      [{ text: "📝 Extra Notes", callback_data: "wiz:ask:notes" }, { text: `🔔 Notify: ${wiz.notifyWinners ? "ON" : "OFF"}`, callback_data: "wiz:tog:notifyWinners" }],
+      [{ text: "✏️ Button Label", callback_data: "wiz:ask:btnLabel", style: "primary" }, { text: "🎤 Hosted by", callback_data: "wiz:ask:hostedBy", style: "primary" }],
+      [{ text: "📝 Extra Notes", callback_data: "wiz:ask:notes", style: "primary" }, { text: `🔔 Notify: ${wiz.notifyWinners ? "ON" : "OFF"}`, callback_data: "wiz:tog:notifyWinners", style: wiz.notifyWinners ? "success" : "danger" }],
       [{ text: t.btnNext, callback_data: "wiz:step:9", style: "success" }],
       [{ text: t.btnBack, callback_data: "wiz:step:7" }]
     ];
@@ -459,7 +461,6 @@ async function handleUpdate(env, update) {
 
     await tg(env, "answerCallbackQuery", { callback_query_id: cq.id });
 
-    // Language menu
     if (data === "lang:menu") {
       await tg(env, "editMessageText", {
         chat_id: chatId,
@@ -501,7 +502,6 @@ async function handleUpdate(env, update) {
       return;
     }
 
-    // Wizard
     if (data === "wiz:start") {
       const wiz = {
         step: 1,
@@ -635,7 +635,6 @@ async function handleUpdate(env, update) {
       }
     }
 
-    // Join Giveaway (In-post)
     if (data.startsWith("join:")) {
       const gwId = data.split(":")[1];
       const gw = await getKV(env, `gw:${gwId}`);
@@ -643,7 +642,6 @@ async function handleUpdate(env, update) {
         await tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text: "Giveaway ended!", show_alert: true });
         return;
       }
-      // Check Master Force-Join
       const master = await getKV(env, "master_channel");
       if (master && master.enabled && master.chatId) {
         const ok = await isMember(env, master.chatId, fromId);
@@ -652,7 +650,6 @@ async function handleUpdate(env, update) {
           return;
         }
       }
-      // Check Extra Required Chats
       for (const c of (gw.extraChats || [])) {
         if (!c.bonus) {
           const ok = await isMember(env, c.chat, fromId);
@@ -694,7 +691,6 @@ async function handleUpdate(env, update) {
       return;
     }
 
-    // Manage Giveaways
     if (data === "mgr:list") {
       const ids = await getKV(env, `user_gws:${fromId}`, []);
       if (!ids.length) {
@@ -723,7 +719,7 @@ async function handleUpdate(env, update) {
       await tg(env, "editMessageText", {
         chat_id: chatId,
         message_id: msgId,
-        text: `<b>${g.prizeText || id}</b>\nStatus: ${g.status}\nChat: ${g.chatId}`,
+        text: `<b>${g.prizeText || id}</b>\n<blockquote>Status: <b>${g.status}</b>\nChat: <code>${g.chatId}</code></blockquote>`,
         parse_mode: "HTML",
         reply_markup: { inline_keyboard: kb }
       });
@@ -751,7 +747,6 @@ async function handleUpdate(env, update) {
       return;
     }
 
-    // Owner Admin Panel
     if (data === "adm:panel" && isOwner) {
       const users = (await getKV(env, "all_users", [])).length;
       const total = (await getKV(env, "all_gws", [])).length;
@@ -798,7 +793,6 @@ async function handleUpdate(env, update) {
     return;
   }
 
-  // Handle Messages
   const msg = update.message;
   if (!msg) return;
   const fromId = String(msg.from.id);
@@ -808,7 +802,6 @@ async function handleUpdate(env, update) {
   const t = getT(u.lang);
   const isOwner = fromId === ownerId;
 
-  // Owner states
   const admState = await getKV(env, `adm_state:${fromId}`);
   if (isOwner && admState && text) {
     await env.BOT_KV.delete(`adm_state:${fromId}`);
@@ -829,7 +822,6 @@ async function handleUpdate(env, update) {
     }
   }
 
-  // Captcha reply
   const cap = await getKV(env, `cap:${fromId}`);
   if (cap && text) {
     if (parseInt(text, 10) === cap.ans) {
@@ -844,7 +836,6 @@ async function handleUpdate(env, update) {
     return;
   }
 
-  // Commands
   if (text.startsWith("/start")) {
     const param = text.split(" ")[1] || "";
     if (param.startsWith("join_")) {
@@ -888,7 +879,6 @@ async function handleUpdate(env, update) {
     return;
   }
 
-  // Active Wizard Text/Media Input
   const wiz = await getKV(env, `wiz:${fromId}`);
   if (wiz) {
     if (wiz.waiting) {
