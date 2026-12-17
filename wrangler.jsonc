@@ -1,0 +1,12 @@
+{
+  "name": "giveawaybot",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-17",
+  "keep_vars": true,
+  "kv_namespaces": [
+    { "binding": "BOT_KV" }
+  ],
+  "triggers": {
+    "crons": ["* * * * *"]
+  }
+}
