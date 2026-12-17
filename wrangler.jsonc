@@ -1,12 +1,18 @@
 {
-  "name": "giveawaybot",
+  "name": "giveaway-bot-pro",
   "main": "worker.js",
-  "compatibility_date": "2026-12-17",
-  "keep_vars": true,
-  "kv_namespaces": [
-    { "binding": "BOT_KV" }
-  ],
+  "compatibility_date": "2026-01-01",
   "triggers": {
     "crons": ["* * * * *"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "BOT_KV",
+      "id": "YOUR_KV_NAMESPACE_ID"
+    }
+  ],
+  "vars": {
+    "BOT_TOKEN": "YOUR_BOT_TOKEN",
+    "OWNER_ID": "YOUR_TELEGRAM_USER_ID"
   }
 }
