@@ -1,5 +1,5 @@
 // Multi-Channel Giveaway Bot Pro (Cloudflare Workers + KV + Cron)
-// Upgraded Pro Design: Blockquote Post Layout, Clean Dividers, Colored Buttons (No Premium Needed)
+// Updated: Admin/Owner-only Chat Picker + Renamed Admin Settings Panel
 
 const I18N = {
   en: {
@@ -8,13 +8,13 @@ const I18N = {
     btnCreate: "➕ Create Giveaway",
     btnManage: "📋 Manage Giveaways",
     btnLang: "🌐 Language",
-    btnAdmin: "👑 Owner Panel",
+    btnAdmin: "⚙️ Admin Settings",
     btnCancel: "❌ Cancel",
     btnBack: "⬅️ Back",
     btnSaveDraft: "💾 Save & Close",
     btnPublish: "🚀 Publish Giveaway",
     btnEnter: "🎉 Join Giveaway",
-    step1: "<b>Step 1/9: Select Target Chat</b>\nUse the button below to pick a Group/Channel, or send its <code>@username</code> or <code>-100...</code> ID.",
+    step1: "<b>Step 1/9: Select Target Chat</b>\nUse the button below to pick a Group/Channel where you are Admin/Owner, or send its <code>@username</code> or <code>-100...</code> ID.",
     btnPickChannel: "📢 Pick Channel",
     btnPickGroup: "👥 Pick Group",
     step2: "<b>Step 2/9: Prize & Media</b>\nSend the prize description text, or send a Photo/Video with caption.",
@@ -37,7 +37,7 @@ const I18N = {
     winnersTitle: "🏆 <b>Winner(s):</b>",
     noParticipants: "No participants joined this giveaway.",
     noGiveaways: "You have no active or past giveaways yet.",
-    adminPanel: "👑 <b>Owner Global Panel</b>\n<blockquote>👥 Total Users: <b>{users}</b>\n🎁 Total Giveaways: <b>{total}</b>\n🟢 Active Giveaways: <b>{active}</b>\n🔒 Master Force-Join: <b>{master}</b></blockquote>",
+    adminPanel: "⚙️ <b>Admin Settings</b>\n<blockquote>👥 Total Users: <b>{users}</b>\n🎁 Total Giveaways: <b>{total}</b>\n🟢 Active Giveaways: <b>{active}</b>\n🔒 Master Force-Join: <b>{master}</b></blockquote>",
     savedDraft: "💾 Draft saved! You can resume anytime from Manage Giveaways.",
     published: "✅ <b>Giveaway Published Successfully!</b>",
     invalidInput: "⚠️ Invalid input. Please try again."
@@ -48,13 +48,13 @@ const I18N = {
     btnCreate: "➕ নতুন গিভঅ্যাওয়ে",
     btnManage: "📋 গিভঅ্যাওয়ে ম্যানেজ",
     btnLang: "🌐 ভাষা (Language)",
-    btnAdmin: "👑 ওনার প্যানেল",
+    btnAdmin: "⚙️ অ্যাডমিন সেটিংস",
     btnCancel: "❌ বাতিল",
     btnBack: "⬅️ পেছনে",
     btnSaveDraft: "💾 ড্রাফট সেভ করুন",
     btnPublish: "🚀 পাবলিশ করুন",
     btnEnter: "🎉 অংশগ্রহণ করুন",
-    step1: "<b>ধাপ ১/৯: চ্যানেল বা গ্রুপ নির্বাচন</b>\nনিচের বাটনে ট্যাপ করে চ্যানেল/গ্রুপ সিলেক্ট করুন অথবা <code>@username</code> / <code>-100...</code> ID পাঠান।",
+    step1: "<b>ধাপ ১/৯: চ্যানেল বা গ্রুপ নির্বাচন</b>\nনিচের বাটনে ট্যাপ করে শুধু আপনি Admin/Owner আছেন এমন চ্যানেল/গ্রুপ সিলেক্ট করুন অথবা <code>@username</code> / <code>-100...</code> ID পাঠান।",
     btnPickChannel: "📢 চ্যানেল বেছে নিন",
     btnPickGroup: "👥 গ্রুপ বেছে নিন",
     step2: "<b>ধাপ ২/৯: পুরস্কার ও মিডিয়া</b>\nপুরস্কারের বিবরণ লিখুন, অথবা ক্যাপশনসহ ছবি/ভিডিও পাঠান।",
@@ -77,7 +77,7 @@ const I18N = {
     winnersTitle: "🏆 <b>বিজয়ী:</b>",
     noParticipants: "এই গিভঅ্যাওয়েতে কেউ অংশ নেয়নি।",
     noGiveaways: "আপনার এখনো কোনো গিভঅ্যাওয়ে নেই।",
-    adminPanel: "👑 <b>ওনার গ্লোবাল প্যানেল</b>\n<blockquote>👥 মোট ইউজার: <b>{users}</b>\n🎁 মোট গিভঅ্যাওয়ে: <b>{total}</b>\n🟢 চালু গিভঅ্যাওয়ে: <b>{active}</b>\n🔒 মাস্টার চ্যানেল: <b>{master}</b></blockquote>",
+    adminPanel: "⚙️ <b>অ্যাডমিন সেটিংস</b>\n<blockquote>👥 মোট ইউজার: <b>{users}</b>\n🎁 মোট গিভঅ্যাওয়ে: <b>{total}</b>\n🟢 চালু গিভঅ্যাওয়ে: <b>{active}</b>\n🔒 মাস্টার চ্যানেল: <b>{master}</b></blockquote>",
     savedDraft: "💾 ড্রাফট সেভ হয়েছে! Manage থেকে পরে আবার চালু করতে পারবেন।",
     published: "✅ <b>গিভঅ্যাওয়ে সফলভাবে পাবলিশ হয়েছে!</b>",
     invalidInput: "⚠️ সঠিক তথ্য দিন, আবার চেষ্টা করুন।"
@@ -88,13 +88,13 @@ const I18N = {
     btnCreate: "➕ नया गिवअवे",
     btnManage: "📋 गिवअवे मैनेज करें",
     btnLang: "🌐 भाषा",
-    btnAdmin: "👑 ओनर पैनल",
+    btnAdmin: "⚙️ एडमिन सेटिंग्स",
     btnCancel: "❌ रद्द करें",
     btnBack: "⬅️ पीछे",
     btnSaveDraft: "💾 ड्राफ्ट सेव करें",
     btnPublish: "🚀 पब्लिश करें",
     btnEnter: "🎉 भाग लें",
-    step1: "<b>चरण 1/9: चैट चुनें</b>\nनीचे दिए बटन से ग्रुप/चैनल चुनें या <code>@username</code> / <code>-100...</code> ID भेजें।",
+    step1: "<b>चरण 1/9: चैट चुनें</b>\nनीचे दिए बटन से ग्रुप/चैनल चुनें (जहाँ आप Admin/Owner हैं) या <code>@username</code> / <code>-100...</code> ID भेजें।",
     btnPickChannel: "📢 चैनल चुनें",
     btnPickGroup: "👥 ग्रुप चुनें",
     step2: "<b>चरण 2/9: पुरस्कार और मीडिया</b>\nपुरस्कार का विवरण लिखें या कैप्शन के साथ फ़ोटो/वीडियो भेजें।",
@@ -117,7 +117,7 @@ const I18N = {
     winnersTitle: "🏆 <b>विजेता:</b>",
     noParticipants: "कोई प्रतिभागी शामिल नहीं हुआ।",
     noGiveaways: "अभी कोई गिवअवे नहीं है।",
-    adminPanel: "👑 <b>ओनर ग्लोबल पैनल</b>\n<blockquote>👥 कुल यूज़र: <b>{users}</b>\n🎁 कुल गिवअवे: <b>{total}</b>\n🟢 सक्रिय: <b>{active}</b>\n🔒 मास्टर चैनल: <b>{master}</b></blockquote>",
+    adminPanel: "⚙️ <b>एडमिन सेटिंग्स</b>\n<blockquote>👥 कुल यूज़र: <b>{users}</b>\n🎁 कुल गिवअवे: <b>{total}</b>\n🟢 सक्रिय: <b>{active}</b>\n🔒 मास्टर चैनल: <b>{master}</b></blockquote>",
     savedDraft: "💾 ड्राफ्ट सेव हो गया!",
     published: "✅ <b>गिवअवे पब्लिश हो गया!</b>",
     invalidInput: "⚠️ अमान्य इनपुट।"
@@ -128,13 +128,13 @@ const I18N = {
     btnCreate: "➕ إنشاء مسابقة",
     btnManage: "📋 إدارة المسابقات",
     btnLang: "🌐 اللغة",
-    btnAdmin: "👑 لوحة المالك",
+    btnAdmin: "⚙️ إعدادات المشرف",
     btnCancel: "❌ إلغاء",
     btnBack: "⬅️ رجوع",
     btnSaveDraft: "💾 حفظ كمسودة",
     btnPublish: "🚀 نشر المسابقة",
     btnEnter: "🎉 اشترك الآن",
-    step1: "<b>الخطوة 1/9: اختر القناة أو المجموعة</b>\nاستخدم الزر بالأسفل أو أرسل <code>@username</code> أو <code>-100...</code> ID.",
+    step1: "<b>الخطوة 1/9: اختر القناة أو المجموعة</b>\nاستخدم الزر بالأسفل لاختيار قناة/مجموعة أنت مشرف بها أو أرسل <code>@username</code> أو <code>-100...</code> ID.",
     btnPickChannel: "📢 اختر قناة",
     btnPickGroup: "👥 اختر مجموعة",
     step2: "<b>الخطوة 2/9: الجائزة والوسائط</b>\nأرسل نص الجائزة أو صورة/فيديو مع وصف.",
@@ -157,7 +157,7 @@ const I18N = {
     winnersTitle: "🏆 <b>الفائزون:</b>",
     noParticipants: "لا يوجد مشاركون.",
     noGiveaways: "لا توجد مسابقات بعد.",
-    adminPanel: "👑 <b>لوحة المالك</b>\n<blockquote>👥 المستخدمون: <b>{users}</b>\n🎁 المسابقات: <b>{total}</b>\n🟢 النشطة: <b>{active}</b>\n🔒 القناة الرئيسية: <b>{master}</b></blockquote>",
+    adminPanel: "⚙️ <b>إعدادات المشرف</b>\n<blockquote>👥 المستخدمون: <b>{users}</b>\n🎁 المسابقات: <b>{total}</b>\n🟢 النشطة: <b>{active}</b>\n🔒 القناة الرئيسية: <b>{master}</b></blockquote>",
     savedDraft: "💾 تم حفظ المسودة!",
     published: "✅ <b>تم نشر المسابقة بنجاح!</b>",
     invalidInput: "⚠️ إدخال غير صالح."
@@ -225,7 +225,6 @@ function mainMenu(t, isOwner) {
   return { inline_keyboard: rows };
 }
 
-// Upgraded Pro Post Design with Blockquotes & Clean Formatting
 function buildPostText(gw, count = 0, ended = false, winners = []) {
   const t = getT(gw.postLang || "en");
   let txt = `🎁 <b>✨ GIVEAWAY ✨</b>\n`;
@@ -347,8 +346,24 @@ async function sendWizardStep(env, chatId, userId, wiz, msgId = null) {
       reply_markup: {
         keyboard: [
           [
-            { text: t.btnPickChannel, request_chat: { request_id: 1, chat_is_channel: true } },
-            { text: t.btnPickGroup, request_chat: { request_id: 2, chat_is_channel: false } }
+            {
+              text: t.btnPickChannel,
+              request_chat: {
+                request_id: 1,
+                chat_is_channel: true,
+                user_administrator_rights: { can_post_messages: true },
+                bot_administrator_rights: { can_post_messages: true }
+              }
+            },
+            {
+              text: t.btnPickGroup,
+              request_chat: {
+                request_id: 2,
+                chat_is_channel: false,
+                user_administrator_rights: { can_manage_chat: true },
+                bot_administrator_rights: { can_manage_chat: true }
+              }
+            }
           ],
           [{ text: t.btnCancel }]
         ],
@@ -869,7 +884,7 @@ async function handleUpdate(env, update) {
     const active = (await getKV(env, "active_gws", [])).length;
     const master = await getKV(env, "master_channel", { enabled: false, chatId: "" });
     const txt = t.adminPanel.replace("{users}", users).replace("{total}", total).replace("{active}", active).replace("{master}", master.enabled ? master.chatId : "OFF");
-    await tg(env, "sendMessage", { chat_id: chatId, text: txt, parse_mode: "HTML", reply_markup: { inline_keyboard: [[{ text: "Open Panel", callback_data: "adm:panel", style: "primary" }]] } });
+    await tg(env, "sendMessage", { chat_id: chatId, text: txt, parse_mode: "HTML", reply_markup: { inline_keyboard: [[{ text: "Open Settings", callback_data: "adm:panel", style: "primary" }]] } });
     return;
   }
 
