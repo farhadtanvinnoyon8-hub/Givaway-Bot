@@ -8,11 +8,11 @@
   "kv_namespaces": [
     {
       "binding": "BOT_KV",
-      "id": "YOUR_KV_NAMESPACE_ID"
+      "id": "81c9ab9f1a8d4953a64f6290bf2a0c76"
     }
   ],
   "vars": {
-    "BOT_TOKEN": "YOUR_BOT_TOKEN",
-    "OWNER_ID": "YOUR_TELEGRAM_USER_ID"
+    "BOT_TOKEN": "9192747527:AAFQmpLpXjjQhsV-WT-xG_WiC6rXt2VLY_k",
+    "OWNER_ID": "7834469878"
   }
 }
